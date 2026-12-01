@@ -1,0 +1,70 @@
+# Herdr Pets
+
+Every agent in the sidebar draws a pixel-art pet when it starts, with a rarity in the style of Claude
+Code's old `/buddy`: Common 60%, Uncommon 25%, Rare 10%, Epic 4%, Legendary 1%, and a 1% shiny on any
+grade. The pet acts out its agent's status and keeps its looks until the agent ends. Clicking a pet
+opens its card.
+
+![Herdr Pets](preview.png)
+
+## What you see
+
+- **Agents list** (the `agents` block of the sidebar, 268px wide): Herdr's grouped/priority agents list,
+  with each row 40px tall: the pet at 32px on the left, then the tab's name (or the agent's own title
+  when the tab has no name), stars for Rare and up in the rarity's colour (`#5f9bff` Rare, `#b47bf0` Epic,
+  `#f0b43a` Legendary, `✦` for shiny), the time since the status changed and Herdr's status mark.
+- **Rail** (sidebar narrower than 160px): only the pet, 24px, centred; its pose is the status.
+- **Pet card** (300×430 popup): a 3px top border in the rarity's colour, `★★★☆☆  RARE`, the pet at 96px
+  on a surface panel, its name (20px bold), species and how many agents get that grade, eyes and hat,
+  five stat bars (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK; the highest in the foreground colour) and the
+  species' one-liner.
+- **Sprites**: 24×24 pixel art drawn from shapes per species (duck, goose, blob, cat, dragon, octopus,
+  owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom, chonk), with an
+  automatic outline and shading. Rare and up tint the outline (`#1a4aa8`, `#5a2196`, `#7a4f00`); Epic and
+  Legendary add a translucent aura; Legendary adds sparkles; shiny rotates the species' colours by 150°.
+  Six eye styles and seven hats (never on Common).
+
+## How it behaves
+
+- **working**: the pet hops one pixel every 800ms, with a sweat drop on the up frame and motion lines on
+  the down frame.
+- **blocked**: an orange/red `!` blinks in the top-right corner (900ms).
+- **done**: happy eyes and gold stars that swap corners (1200ms).
+- **idle**: asleep: shut eyes and a `Zz` in the top-right corner, as one still image (no animation).
+- A new agent rolls a species among those the live agents use least, so species don't repeat until all
+  18 are out. Its pet is kept in shared state `pets.cast` by terminal address and dropped when the
+  terminal ends. Right after Herdr starts (no terminals known yet) nothing is dropped.
+- Clicking a row focuses its agent; clicking the pet opens the card. Sub-agents with a pane get a pet in
+  their nested row (18px); sub-agents without one keep the program icon.
+
+## Built from
+
+- Layout `pets`: Herdr's `main` (0.1.18) with the `agents` block's content set to `{ "mod": "pets" }`;
+  preview `layouts/pets.svg`.
+- Mod `pets`: a copy of Herdr's `agents` mod (0.1.18) plus `sprites.js` (species, palettes, hats, eyes,
+  `compose(pet, pose, frame)` → 24×24 colour grid), `roll.js` (`rollPet`, `reconcile`), `runs.js`,
+  `store.js` (grid → SVG of `<rect>` runs) and `card.js`.
+- Sprites are SVG files written once with `writeTextFile` to `data/pets/sprites/<key>.svg` and shown with
+  `image()`; the two frames swap with `.loop("opacity", …)` swinging from -6 to 7, which makes a crisp cut.
+- Herdr functions: `agents`, `terminals`, `panes`, `spaces`, `shared`/`setShared`, `openOverlay`, `notify`,
+  `appHome`, `readTextFile`, `writeTextFile`, `checking`, `setAgentOrder`, `run` (`pane.focus`,
+  `terminal.pin`, `terminal.peek`, `layout.resize`).
+
+## Watch out
+
+- Mods can't write with `fs/promises` (no write grant); `writeTextFile` from `herdr` works and creates
+  folders. Don't write under `mods/`: every file there hot-reloads the mod.
+- Drawing sprites as native per-pixel `div`s works but costs about 30 points of CPU with a handful of
+  agents, because loops redraw the window every frame. Use images, and keep idle pets still.
+- `herdr-app check` ends before async work finishes: test writes in a live pane.
+- Mods can't delete files, so `data/pets/sprites/` only grows (about 6.5 KB per frame); it is a cache.
+
+## Done when
+
+- `node --test mods/pets/tests/*.test.js` passes (rarity split within ±1 point over 100k rolls, every
+  species × hat × eyes × pose fits the grid, colours are `#rrggbb[aa]`).
+- `herdr-app check mods/pets` passes.
+- With agents working, blocked, done and idle, each row shows its pet in the matching pose, and idle pets
+  are asleep.
+- Making `data/pets/sprites` unwritable shows program icons and one error toast; restoring it brings the
+  pets back within a minute.
