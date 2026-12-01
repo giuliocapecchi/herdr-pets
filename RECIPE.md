@@ -21,6 +21,7 @@ opens its card.
   stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon painted with `window.paint_path`
   (outer ring, a ring at half, the pet's shape filled in the rarity's colour), each name at its corner
   and only the best one with its number; and the species' one-liner in a box at the bottom.
+  A round × on a dark disc, top right (`closeButton`), closes it; the collection has the same one.
 - **Shiny card**: the frame is a 2px rainbow (five two-colour gradient bands, GPUI gradients having two
   stops), and behind the pet the rainbow at 30% plus a layer of diagonal light (`Background.pattern_slash`)
   sliding left and right with `.loop("left")`; the pet and the pills stay on top.
