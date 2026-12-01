@@ -13,6 +13,10 @@ opens its card.
   with each row 40px tall: the pet at 32px on the left, then the tab's name (or the agent's own title
   when the tab has no name), stars for Rare and up in the rarity's colour (`#5f9bff` Rare, `#b47bf0` Epic,
   `#f0b43a` Legendary, `✦` for shiny), the time since the status changed and Herdr's status mark.
+- **Agent type**, picked in the list's menu ("Show the agent type", shared state `pets.agentType`,
+  default "Second line"): the program's logo and name with how long ago on a second line; a badge (the
+  logo on a dark 17px disc at the pet's bottom-right, also in the rail); the logo before the name; or
+  the logo in grey before the time.
 - **Rail** (sidebar narrower than 160px): only the pet, 24px, centred; its pose is the status.
 - **Pet card** (300×480 popup), in its rarity's own dark palette (`card` in `RARITIES`, whatever the
   theme), with a 2px border in the rarity's colour: a 176px hero with a vertical gradient (rarity light →
