@@ -9,9 +9,6 @@ const PERIOD = { work: 800, blocked: 700 };
 export const poseOf = (status) => status === "working" ? "work" : status === "blocked" ? "blocked" : status === "done" ? "done" : "idle";
 
 // frames: the two image paths (relative to the app home) of the pose.
-// Idle and done can last for hours, so those pets are one still image: a loop redraws the whole
-// window about 30 times a second while it's shown. Working and needs-you pets move.
-export const framesOf = (pose) => pose === "idle" || pose === "done" ? [0] : [0, 1];
 export function petImage(frames, pose, size) {
   const still = (path) => image(path).w(size).h(size).flex_none();
   if (frames.length === 1) return still(frames[0]);

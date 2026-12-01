@@ -25,6 +25,11 @@ function art(pet, pose, frame) {
   return { grid: grid.map((row) => row.map((c) => (c ? SHADOW : c))), dy: 0 };
 }
 
+// Only working and needs-you pets move. Every other pose (idle and done can last hours, the
+// collection's shadows and still pets) is one image: a loop redraws the whole window about 30
+// times a second while it's shown.
+export const framesOf = (pose) => (pose === "work" || pose === "blocked" ? [0, 1] : [0]);
+
 export const spriteKey = (pet, pose, frame) =>
   `v${ART_VERSION}-${pet.species}-${pet.rarity}-${pet.eyes}-${pet.hat ?? "none"}-${pet.shiny ? "shiny" : "plain"}-${pose}-${frame}`;
 

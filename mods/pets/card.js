@@ -5,9 +5,10 @@ import { v_flex, h_flex } from "gpui-base";
 import { species, rarity, STATS } from "./sprites.js";
 import { peakOf } from "./roll.js";
 import { radar } from "./radar.js";
-import { rainbow, sheen } from "./holo.js";
+import { rainbow, sheen, rounded } from "./holo.js";
 
-const CARD_W = 300, HERO_H = 176;
+// The popup is 300×480; inside the 2px frame the card is 296 wide with 12px corners.
+const CARD_W = 300, CARD_H = 480, INNER_W = 296, HERO_H = 176, TOP = [12, 12, 0, 0];
 
 // window here is the GPUI window global (paint_path), not herdr's window state.
 // The pentagon's box, and where its centre and outer ring sit in it.
@@ -22,7 +23,6 @@ const polygon = (builder, points) => {
   return builder.close().build();
 };
 const layer = (el) => el.absolute().top(0).left(0).size_full();
-const RECT = () => PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("100%", "100%").line_to("0%", "100%").close().build();
 
 function stats(p, r) {
   const c = r.card, peak = peakOf(p.stats), { shape, outer, inner } = radar(p.stats, CX, CY, R);
@@ -54,8 +54,8 @@ export function petCard(t, props, cast, agents, sprite) {
   const spark = (left, top, size, color) => div().absolute().left(left).top(top).size(size).bg(color);
   // Shiny: a holographic card, the rainbow and a sliding sheen behind the pet.
   const hero = div().relative().w_full().h(HERO_H).flex_none().overflow_hidden()
-    .child(layer(window.paint_path(RECT(), Background.linear_gradient(180, c.light, c.hero))))
-    .when(p.shiny, (el) => el.child(rainbow(0.3)).child(sheen(CARD_W, HERO_H)))
+    .child(layer(window.paint_path(rounded(0, INNER_W, HERO_H, TOP), Background.linear_gradient(180, c.light, c.hero))))
+    .when(p.shiny, (el) => el.child(rainbow(INNER_W, HERO_H, TOP, 0.3)).child(sheen(INNER_W, HERO_H, 12)))
     .child(h_flex().relative().size_full().justify_center().items_center()
       .child(sprite(p, status, 136) ?? div().text_color(c.label).child("…")))
     .child(div().absolute().top(12).left(12).child(pill("★".repeat(r.stars), r.color, c.bg)))
@@ -72,5 +72,5 @@ export function petCard(t, props, cast, agents, sprite) {
     .child(h_flex().justify_center().pt(4).child(stats(p, r)))
     .child(div().mx(12).mt_auto().mb(12).px(12).py(9).rounded(10).bg(c.web).text_size(12).italic().child(`“${sp.quip}”`));
   // A shiny's frame is the rainbow itself, 2px around the card.
-  return p.shiny ? div().relative().size_full().rounded(14).overflow_hidden().p(2).child(rainbow()).child(body) : body;
+  return p.shiny ? div().relative().size_full().rounded(14).overflow_hidden().p(2).child(rainbow(CARD_W, CARD_H, [14, 14, 14, 14])).child(body) : body;
 }
