@@ -15,6 +15,7 @@ const CAST_KEY = "pets.cast";
 const ROW_SPRITE = 32;
 const RAIL_SPRITE = 24;
 const SUB_SPRITE = 18;
+const RETRY_MS = 60000;
 const RARITY_COLOR = { common: "#9aa3b4", uncommon: "#5fbf70", rare: "#5f9bff", epic: "#b47bf0", legendary: "#f0b43a" };
 
 function find(node, id) {
@@ -99,6 +100,7 @@ export default class Pets extends View {
     this.store = makeStore({ root: appHome(), read: readTextFile, write: writeTextFile });
     this.ready = new Set();
     this.asked = new Set();
+    this.failedAt = new Map();
     this.wanted = [];
     if (props()?.sortMenu || props()?.petCard) return;
     this.folded = new Set();
@@ -198,7 +200,9 @@ export default class Pets extends View {
     const nums = framesOf(pose);
     const frames = nums.map((f) => `${SPRITE_DIR}/${spriteKey(p, pose, f)}.svg`);
     if (frames.every((f) => this.ready.has(f))) return petImage(frames, pose, size);
-    nums.forEach((f, i) => { if (!this.asked.has(frames[i])) { this.asked.add(frames[i]); this.wanted.push([p, pose, f]); } });
+    // A frame that failed is tried again after RETRY_MS (the 30 s redraw timer comes back to it).
+    const due = (path) => !this.asked.has(path) || Date.now() - (this.failedAt.get(path) ?? Infinity) > RETRY_MS;
+    nums.forEach((f, i) => { if (due(frames[i])) { this.asked.add(frames[i]); this.failedAt.delete(frames[i]); this.wanted.push([p, pose, f, frames[i]]); } });
     return null;
   }
 
@@ -215,15 +219,16 @@ export default class Pets extends View {
     const jobs = this.wanted.splice(0);
     cx.spawn(async (cx) => {
       const results = await Promise.allSettled(jobs.map(([p, pose, f]) => this.store.ensure(p, pose, f)));
-      for (const r of results) {
-        if (r.status === "fulfilled") { this.ready.add(r.value); continue; }
+      results.forEach((r, i) => {
+        if (r.status === "fulfilled") { this.ready.add(r.value); return; }
+        this.failedAt.set(jobs[i][3], Date.now());
         const why = r.reason?.message ?? String(r.reason);
         console.error(`pets: ${why}`);
         if (!this.toasted) {
           this.toasted = true;
           notify({ title: "Pets", body: `Can't save pet sprites (${why}). Agents show their program icon instead.`, level: "error" });
         }
-      }
+      });
       cx.notify();
     });
   }
@@ -375,7 +380,8 @@ export default class Pets extends View {
     const row = (a, i, subs = []) => {
       const pic = icon(a.program, 16, t.foreground);
       const more = detail.get(a.address);
-      if (collapsed && this.cast?.[a.address]) {
+      const railPet = collapsed && this.cast?.[a.address] ? this.sprite(this.cast[a.address], a.status, RAIL_SPRITE) : null;
+      if (railPet) {
         // The rail has room for the pet alone; its pose already says the status.
         return h_flex()
           .id(`ag-${a.address}`)
@@ -389,7 +395,7 @@ export default class Pets extends View {
           .hover((s) => s.bg(t.hover))
           .tooltip(label(a))
           .on_click(() => run("pane.focus", { pane: a.pane }))
-          .child(this.pet(a.address, a.status, RAIL_SPRITE, div()));
+          .child(railPet);
       }
       if (collapsed) {
         return h_flex()
