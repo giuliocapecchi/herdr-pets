@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SPECIES, RARITIES, HATS, EYES, compose } from "../mods/pets/sprites.js";
 import { toRuns } from "../mods/pets/runs.js";
+import { SHINY_ODDS } from "../mods/pets/roll.js";
 
 const BG = "#161a23", INK = "#c9d1e0", DIM = "#8a93a6";
 // Same rhythm as sprite-view.js: each moving pose shows each of its two frames for half its period.
@@ -61,7 +62,7 @@ function gcd(a, b) { return b ? gcd(b, a % b) : a; }
     const x = 20 + i * cell;
     b += rects({ ...base, species: "capybara", rarity: r.id, hat: hat[r.id], shiny }, "idle", x + 12, 16, 4);
     b += label(`${r.name}${shiny ? " shiny" : ""}`, x + 60, 128, r.color);
-    b += label(shiny ? "1% of any" : `${r.weight}%`, x + 60, 146);
+    b += label(shiny ? `${SHINY_ODDS * 100}% of any` : `${r.weight}%`, x + 60, 146);
   });
   writeFileSync("docs/rarities.svg", svg(40 + 6 * cell, 160, b));
 }
