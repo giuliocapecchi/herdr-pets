@@ -19,9 +19,9 @@ opens its card.
   ago on a second line; a badge (the logo on a dark 17px disc at the pet's bottom-right, also in the
   rail); or the logo in grey before the time.
 - **Rail** (sidebar narrower than 160px): only the pet, 24px, centred; its pose is the status.
-- **Pet card** (300×480 popup), in its rarity's own dark palette (`card` in `RARITIES`, whatever the
-  theme), with a 2px border in the rarity's colour: a 176px hero with a vertical gradient (rarity light →
-  hero colour), the pet at 136px, a pill of stars top left, `✦ shiny` top right when shiny and pixel
+- **Pet card** (264×420 popup), in its rarity's own dark palette (`card` in `RARITIES`, whatever the
+  theme), with a 2px border in the rarity's colour: a 140px hero with a vertical gradient (rarity light →
+  hero colour), the pet at 96px (a whole multiple of its 24px grid, so every pixel is the same size), a pill of stars top left, `✦ shiny` top right when shiny and pixel
   sparkles for Epic and Legendary; then the name (22px, weight 800) with the species in a pill; the five
   stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon painted with `window.paint_path`
   (outer ring, a ring at half, the pet's shape filled in the rarity's colour), each name at its corner
@@ -36,7 +36,7 @@ opens its card.
   twinkling at different rates; shiny adds the rainbow and its sheen, and its motes and sparkles take
   the rainbow's colours. Common to Rare stay still.
 - **Collection** (980×640 dialog, frameless; `✦` in the list header and the palette entry `pets.collection`
-  in `mod.json`): the 18 species in a 6×3 grid of 96px tiles. A met species wears its best pet's rarity
+  in `mod.json`): the 18 species in a 6×3 grid of 96px tiles (pets at 48px). A met species wears its best pet's rarity
   palette (rarity, then shiny, then stat total), shiny ones in a rainbow frame, with `★…  ×N`; one not
   met is a dashed tile with the species' shape in one grey and `???`. On top: pets met, shinies, since
   when, `N / 18 species` and a bar of found species by their best grade. On the right (300px): the

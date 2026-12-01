@@ -8,14 +8,15 @@ import { radar } from "./radar.js";
 import { rainbow, rounded, heroFx, closeButton } from "./holo.js";
 import { closeOverlay } from "herdr";
 
-// The popup is 300×480; inside the 2px frame the card is 296 wide with 12px corners.
-const CARD_W = 300, CARD_H = 480, INNER_W = 296, HERO_H = 176, TOP = [12, 12, 0, 0];
+// The popup is 264×420; inside the 2px frame the card is 260 wide with 12px corners. The pet is
+// drawn at a whole multiple of its 24px grid (PET), so every pixel of it is the same size.
+const CARD_W = 264, CARD_H = 420, INNER_W = 260, HERO_H = 140, PET = 96, TOP = [12, 12, 0, 0];
 
 // window here is the GPUI window global (paint_path), not herdr's window state.
 // The pentagon's box, and where its centre and outer ring sit in it.
-const RW = 230, RH = 160, CX = 115, CY = 88, R = 64;
+const RW = 200, RH = 136, CX = 100, CY = 75, R = 54;
 // Each stat's label, just past its corner: [left, top, width, align].
-const LABELS = [[65, 6, 100, "center"], [180, 50, 70, "left"], [117, 144, 80, "center"], [33, 144, 80, "center"], [-20, 50, 70, "right"]];
+const LABELS = [[50, 4, 100, "center"], [156, 52, 70, "left"], [92, 122, 80, "center"], [28, 122, 80, "center"], [-26, 52, 70, "right"]];
 
 const pct = ([x, y]) => [`${(x / RW) * 100}%`, `${(y / RH) * 100}%`];
 const polygon = (builder, points) => {
@@ -57,7 +58,7 @@ export function petCard(t, props, cast, agents, sprite) {
     .child(layer(window.paint_path(rounded(0, INNER_W, HERO_H, TOP), Background.linear_gradient(180, c.light, c.hero))))
     .children(heroFx(p, r, INNER_W, HERO_H, TOP))
     .child(h_flex().relative().size_full().justify_center().items_center()
-      .child(sprite(p, status, 136) ?? div().text_color(c.label).child("…")))
+      .child(sprite(p, status, PET) ?? div().text_color(c.label).child("…")))
     .child(div().absolute().top(12).left(12).child(pill("★".repeat(r.stars), r.color, c.bg)))
     .when(p.shiny, (el) => el.child(div().absolute().top(12).right(46).child(pill("✦ shiny", "#fff3c4", "#22163a"))))
     .child(closeButton("card-close", () => closeOverlay(props.overlay), c.ink));
@@ -65,7 +66,7 @@ export function petCard(t, props, cast, agents, sprite) {
     .when(!p.shiny, (el) => el.border(2).border_color(r.color))
     .child(hero)
     .child(h_flex().justify_between().items_center().px(16).pt(12)
-      .child(div().text_size(22).font_weight(800).truncate().child(p.name))
+      .child(div().text_size(20).font_weight(800).truncate().child(p.name))
       .child(div().px(10).py(3).rounded_full().border(1).border_color(r.color).bg(c.web)
         .text_color(c.hi).text_size(11).font_weight(700).child(sp.name)))
     .child(h_flex().justify_center().pt(4).child(stats(p, r)))

@@ -35,14 +35,14 @@ export function collectionPage({ col, error, state, sprite, pick, live, close })
     if (!s) {
       const shadow = { species: sp.id, rarity: "common", eyes: "dot", hat: null, shiny: false };
       return base.bg("#191b24").border(on ? 2 : 1).border_color(on ? DIM : "#3a3f4f").border_dashed().tooltip("Not met yet")
-        .child(sprite(shadow, "shadow", 60) ?? div().size(60))
+        .child(sprite(shadow, "shadow", 48) ?? div().size(48))
         .child(div().text_size(12).font_weight(700).text_color(NOT_MET).child("???"))
         .child(div().text_size(10).text_color(NOT_MET).child("not met"));
     }
     const r = rarity(s.best.rarity), c = r.card;
     const inner = base.bg(c.bg).text_color(c.ink).tooltip(`${sp.name}: best ${r.name}${s.best.shiny ? " shiny" : ""}`)
       .when(!s.best.shiny, (el) => el.border(on ? 2 : 1).border_color(r.color))
-      .child(sprite(s.best, "done", 60) ?? div().size(60))
+      .child(sprite(s.best, "done", 48) ?? div().size(48))
       .child(div().text_size(12).font_weight(700).child(sp.name))
       .child(div().text_size(10).text_color(r.color).child(`${"★".repeat(r.stars)}${s.best.shiny ? " ✦" : ""}  ×${s.count}`));
     // A shiny's tile sits in a rainbow frame, thicker when chosen.
@@ -77,7 +77,7 @@ function panel(s, sp, state, sprite, pick, live) {
   if (!s) {
     return box.bg("#1f222c")
       .child(h_flex().h(HERO_H).flex_none().justify_center().items_center().bg("#2a2e3a")
-        .child(sprite({ species: sp.id, rarity: "common", eyes: "dot", hat: null, shiny: false }, "shadow", 128) ?? div()))
+        .child(sprite({ species: sp.id, rarity: "common", eyes: "dot", hat: null, shiny: false }, "shadow", 120) ?? div()))
       .child(v_flex().p(16).gap(10)
         .child(div().text_size(22).font_weight(800).text_color(INK).child("???"))
         .child(div().text_size(13).text_color(DIM).child("Not met yet. Every new agent draws one of the 18 species at random.")));
@@ -89,7 +89,7 @@ function panel(s, sp, state, sprite, pick, live) {
   const hero = div().relative().h(HERO_H).w_full().flex_none().overflow_hidden().border_b(2).border_color(r.color)
     .child(div().absolute().top(0).left(0).size_full().child(window.paint_path(rounded(0, HERO_W, HERO_H, [0, 15, 0, 0]), Background.linear_gradient(180, c.light, c.hero)).size_full()))
     .children(heroFx(p, r, HERO_W, HERO_H, [0, 15, 0, 0]))
-    .child(h_flex().relative().size_full().justify_center().items_center().child(sprite(p, "done", 128) ?? div()))
+    .child(h_flex().relative().size_full().justify_center().items_center().child(sprite(p, "done", 120) ?? div()))
     .child(div().absolute().top(12).left(12).px(10).py(3).rounded_full().bg(r.color).text_color(c.bg).text_size(12).font_weight(800).child("★".repeat(r.stars)))
     .when(p.shiny, (el) => el.child(div().absolute().top(12).right(46).px(10).py(3).rounded_full().bg("#fff3c4").text_color("#22163a").text_size(11).font_weight(800).child("✦ shiny")));
   const row = (e, k) => {
