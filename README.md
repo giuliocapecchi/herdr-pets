@@ -24,7 +24,7 @@
 
 Claude Code once gave you a `/buddy`: a little companion with a species, a rarity and stats. Herdr Pets brings it back, one per agent: every agent you start draws its own pet, and the pet acts out what the agent is doing.
 
-<p align="center"><img src="preview.png" alt="The Herdr agents list with a pet on every row, next to the card of an Uncommon rabbit called Rusty" width="900"></p>
+<p align="center"><img src="preview.png" alt="The Herdr agents list with a pet on every row, next to the card of a Legendary goose called Biscuit" width="900"></p>
 
 - **Egg:** a new agent shows an egg until Herdr sees it at work after your first prompt; then it wobbles, cracks, bursts and the pet is out. If it worked while Herdr was closed, it hatches at its next prompt. Opening terminals alone doesn't fill your collection. Sub-agents hatch at once: their parent gave them a task.
 - **Agents:** 18 species, as in `/buddy`: duck, goose, blob, cat, dragon, octopus, owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom and chonk. A new agent draws one of the 18 at random, so two agents can share a species and seeing them all takes about 62 agents.
