@@ -47,6 +47,12 @@ test("idle is still: frame 1 equals frame 0", () => {
   assert.deepEqual(compose(pet(), "idle", 1).grid, compose(pet(), "idle", 0).grid);
 });
 
+test("blocked is still: a red ! that doesn't blink", () => {
+  const a = compose(pet(), "blocked", 0).grid, b = compose(pet(), "blocked", 1).grid;
+  assert.deepEqual(b, a);
+  assert.equal(a[2][21], "#ff4d4d");
+});
+
 test("work frame 0 hops up one pixel, frame 1 stays down", () => {
   assert.equal(compose(pet(), "work", 0).dy, -1);
   assert.equal(compose(pet(), "work", 1).dy, 0);

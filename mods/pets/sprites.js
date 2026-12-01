@@ -209,7 +209,7 @@ export function compose(pet, pose, frame) {
     if (!odd) { dy = -1; put(sp.hatX + 5, top + 1, "#7fd3ff"); put(sp.hatX + 5, top + 2, "#7fd3ff"); }
     else for (const [x, y] of [[0, 14], [1, 14], [0, 17], [1, 17], [2, 17]]) put(x, y, "#9aa3b4");
   } else if (pose === "blocked") {
-    const c = odd ? "#ff4d4d" : "#ff8a3d";
+    const c = "#ff4d4d"; // still: a blinking ! nags
     for (let y = 1; y <= 4; y++) { set(21, y, c); set(22, y, c); }
     set(21, 6, c); set(22, 6, c);
   } else if (pose === "done") {
