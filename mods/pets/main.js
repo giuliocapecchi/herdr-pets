@@ -5,14 +5,14 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, notify, machines, appHome, readTextFile, writeTextFile, checking, nextCommand } from "herdr";
-import { reconcile, dropPredicate, hatchedBy } from "./roll.js";
+import { reconcile, dropPredicate, hatchedBy, validPet } from "./roll.js";
 import { petImage, poseOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
 import { rarity } from "./sprites.js";
 import { petCard } from "./card.js";
 import { collectionPage } from "./collection-view.js";
 import { hatchStage, HATCH_STEPS } from "./hatch.js";
-import { parseCollection, saveNew, entryId, COLLECTION_PATH } from "./collection.js";
+import { parseCollection, saveNew, entryId, makeRecorder, COLLECTION_PATH } from "./collection.js";
 
 const CAST_KEY = "pets.cast";
 const ROW_SPRITE = 32;
@@ -109,18 +109,25 @@ export default class Pets extends View {
     if (props()?.petCard) { cx.timer.every(30000, (cx) => cx.notify()); return; }
     if (props()?.sortMenu) return;
     if (props()?.collection) {
-      this.dex = { species: null, index: 0 };
+      this.dex = { species: null, id: null };
+      this.reads = 0;
       this.loadCollection(cx);
-      cx.timer.every(DEX_RELOAD_MS, (cx) => this.loadCollection(cx));
+      // Re-read while open, to show pets met meanwhile; not while the window is hidden.
+      cx.timer.every(DEX_RELOAD_MS, (cx) => { if (window()?.visible !== false) this.loadCollection(cx); });
       return;
     }
     this.folded = new Set();
-    this.recorded = new Set();
     // Listed agents showing an egg in the last render, and pets hatching now (address → start, ms).
     this.eggs = new Set();
     this.hatching = new Map();
     // "pets.collection" from the command palette (mod.json) opens the collection.
-    cx.spawn(async () => { for (;;) { if ((await nextCommand()) === "collection") this.openCollection(); } });
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const c = await nextCommand();
+        if (c === "collection") this.openCollection();
+        cx.notify();
+      }
+    });
     // Each agent's last state and when it changed (ms), kept across restarts.
     try { this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}"); } catch { this.changed = {}; }
     if (!this.changed || typeof this.changed !== "object" || Array.isArray(this.changed)) this.changed = {};
@@ -207,6 +214,8 @@ export default class Pets extends View {
   // An egg that got its pet in this render starts hatching; redraws at each stage's start.
   hatch(list, cx) {
     const now = Date.now();
+    // A hatch whose agent left, or that is long over, is forgotten.
+    for (const [address, start] of this.hatching) if (!this.listed.has(address) || now - start > 10000) this.hatching.delete(address);
     for (const a of list) {
       if (!this.eggs.has(a.address) || !this.cast[a.address] || this.hatching.has(a.address)) continue;
       this.hatching.set(a.address, now);
@@ -223,9 +232,12 @@ export default class Pets extends View {
     if (p && start !== undefined) {
       const stage = hatchStage(Date.now() - start);
       if (stage) {
-        const egg = this.spriteAt(EGG, stage === "wobble" ? "egg" : `egg-${stage}`, size);
+        // A stage whose frame isn't written yet shows the plain egg, never the pet early.
+        const egg = this.spriteAt(EGG, stage === "wobble" ? "egg" : `egg-${stage}`, size) ?? this.spriteAt(EGG, "egg", size);
         if (egg) return stage === "wobble" ? div().relative().child(egg).loop("left", { from: -1.5, to: 1.5, period: 180 }) : egg;
-      } else this.hatching.delete(address);
+        return fallback;
+      }
+      this.hatching.delete(address);
     }
     if (p) return this.sprite(p, status, size) || fallback;
     if (!this.listed?.has(address)) return fallback;
@@ -256,49 +268,61 @@ export default class Pets extends View {
     });
   }
 
-  // Every pet met goes into the collection file, once; a pet already saved isn't written again.
+  // Every pet met goes into the collection file, once. One queue per Herdr session (globalThis is
+  // shared by every copy): a pet seen is kept until it's saved, even if its agent ends meanwhile;
+  // a failed save is logged, shown once, and tried again a minute later.
   record(list, cx) {
-    if (checking() || this.saving) return;
-    const items = list.filter((a) => this.cast[a.address])
-      .map((a) => ({ address: a.address, pet: this.cast[a.address], agent: a.program?.name ?? "", place: a.space_name ?? "" }))
-      .filter((it) => !this.recorded.has(entryId(it.address, it.pet)));
-    if (!items.length) return;
-    this.saving = true;
-    cx.spawn(async () => {
-      try {
-        await saveNew(readTextFile, writeTextFile, items, Date.now(), `${appHome()}/${COLLECTION_PATH}`);
-        for (const it of items) this.recorded.add(entryId(it.address, it.pet));
-      } catch (e) {
+    if (checking()) return;
+    // globalThis outlives a reload of this mod: a queue made by older code is replaced, keeping its pets.
+    let rec = globalThis.__petsRecorder;
+    if (rec?.make !== makeRecorder) {
+      const old = rec;
+      rec = globalThis.__petsRecorder = makeRecorder({
+      save: (items) => saveNew(readTextFile, writeTextFile, items, Date.now(), `${appHome()}/${COLLECTION_PATH}`),
+      onError: (e) => {
         const why = e?.message ?? String(e);
         console.error(`pets: ${why}`);
         if (!globalThis.__petsDexToasted) {
           globalThis.__petsDexToasted = true;
           notify({ title: "Pets", body: `New pets aren't being added to the collection: ${why}`, level: "error" });
         }
-        // Mark them anyway, so a broken file doesn't mean a write on every redraw; the next start tries again.
-        for (const it of items) this.recorded.add(entryId(it.address, it.pet));
-      } finally {
-        this.saving = false;
-      }
-    });
+      },
+      });
+      rec.make = makeRecorder;
+      rec.see(old?.items?.() ?? []);
+    }
+    rec.see(list.filter((a) => this.cast[a.address])
+      .map((a) => ({ address: a.address, pet: this.cast[a.address], agent: a.program?.name ?? "", place: a.space_name ?? "" })));
+    if (!rec.pending()) return;
+    // When a save ends, a redraw drains what was seen during it.
+    cx.spawn(async (cx) => { if (await rec.flush()) cx.notify(); });
   }
 
+  // Reads the collection; only the newest read in flight may show its result, so an older, slower
+  // one can't put back a stale snapshot. A file that can't be read is reported once.
   loadCollection(cx) {
+    const n = ++this.reads;
     cx.spawn(async (cx) => {
-      try {
-        this.col = parseCollection(await readTextFile(`${appHome()}/${COLLECTION_PATH}`));
-        this.colError = null;
-      } catch (e) {
-        this.colError = e?.message ?? String(e);
-        console.error(`pets: ${this.colError}`);
+      let col = null, error = null;
+      try { col = parseCollection(await readTextFile(`${appHome()}/${COLLECTION_PATH}`)); } catch (e) { error = e?.message ?? String(e); }
+      if (n !== this.reads) return;
+      if (error && error !== this.colError) {
+        console.error(`pets: ${error}`);
+        notify({ title: "Pets", body: `Can't read the pet collection: ${error}`, level: "error" });
       }
+      if (col?.bad && !this.badToasted) {
+        this.badToasted = true;
+        notify({ title: "Pets", body: `The pet collection has ${col.bad} damaged ${col.bad === 1 ? "entry" : "entries"}: they aren't shown, and new pets aren't saved until the file is fixed.`, level: "error" });
+      }
+      this.col = col ?? this.col;
+      this.colError = error;
       cx.notify();
     });
   }
 
   openCollection() {
-    // Every shown copy hears the palette command: only the first opens the page.
-    if (Date.now() - (globalThis.__petsDexAt ?? 0) < 1500) return;
+    // Every shown copy hears the palette command at once: only the first opens the page.
+    if (Date.now() - (globalThis.__petsDexAt ?? 0) < 300) return;
     globalThis.__petsDexAt = Date.now();
     openOverlay({ mod: "pets", kind: "dialog", width: 980, height: 640, frame: "none", props: { collection: true } });
   }
@@ -370,10 +394,10 @@ export default class Pets extends View {
     if (props()?.sortMenu) return this.sortMenu(t);
     if (props()?.collection) {
       const cast = shared(CAST_KEY) ?? {};
-      const live = new Set(agents().filter((a) => cast[a.address]).map((a) => entryId(a.address, cast[a.address])));
+      const live = new Set(agents().filter((a) => validPet(cast[a.address])).map((a) => entryId(a.address, cast[a.address])));
       const page = collectionPage({ col: this.col, error: this.colError, state: this.dex, live,
         sprite: (p, pose, size) => this.spriteAt(p, pose, size),
-        pick: (species, index) => { this.dex = { species, index }; } });
+        pick: (species, id) => { this.dex = { species, id }; } });
       this.writeWanted(cx);
       return page;
     }
@@ -541,7 +565,7 @@ export default class Pets extends View {
         .child(div().id(`pet-${a.address}`).flex_none().rounded(6).cursor_pointer()
           .hover((s) => s.bg(t.hover))
           .when(Boolean(p), el => el.tooltip(`${p.name} · ${rarity(p.rarity)?.name ?? p.rarity}`))
-          .when(!p, el => el.tooltip("An egg: it hatches when you send this agent its first prompt"))
+          .when(!p, el => el.tooltip("An egg: it hatches when Herdr first sees this agent at work, after your first prompt"))
           .on_click((_e, cx) => { cx.stop_propagation(); if (p) this.openCard(a.address); })
           .child(this.pet(a.address, a.status, ROW_SPRITE, pic ?? div().size(16))))
         .child(v_flex().flex_1().min_w(0).justify_center()

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCollection, addPets, better, bySpecies, summary, saveNew, COLLECTION_PATH } from "../collection.js";
+import { parseCollection, addPets, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
 
 const pet = (over = {}) => ({ species: "cat", rarity: "common", eyes: "dot", hat: null, shiny: false, name: "Pepper", stats: [10, 20, 30, 40, 50], ...over });
 const item = (address, over, agent = "claude", place = "herdr-pets") => ({ address, pet: pet(over), agent, place });
@@ -105,4 +105,88 @@ test("saveNew refuses to overwrite a collection it can't read", async () => {
 
 test("the collection lives next to the sprites, outside the mod folder", () => {
   assert.equal(COLLECTION_PATH, "data/pets/collection.json");
+});
+
+test("a file of another version, or no version, is refused and left as it is", async () => {
+  for (const text of ['{"pets":[{"name":"Fido"}],"theme":"light"}', '{"v":2,"pets":[],"metadata":"keep"}']) {
+    assert.throws(() => parseCollection(text), /collection/);
+    const f = memFile(text);
+    await assert.rejects(saveNew(f.read, f.write, [item("t1")], NOW), /collection/);
+    assert.equal(f.text, text);
+  }
+});
+
+test("a collection with a damaged row can be shown but isn't written: the row would be lost", async () => {
+  const good = addPets({ v: 1, pets: [] }, [item("t1")], NOW).col.pets[0];
+  const text = JSON.stringify({ v: 1, pets: [good, { species: "unicorn" }] });
+  const col = parseCollection(text);
+  assert.equal(col.pets.length, 1);
+  assert.equal(col.bad, 1);
+  const f = memFile(text);
+  await assert.rejects(saveNew(f.read, f.write, [item("t2")], NOW), /damaged/);
+  assert.equal(f.text, text);
+});
+
+test("rows with impossible values are damaged rows", () => {
+  const good = addPets({ v: 1, pets: [] }, [item("t1")], NOW).col.pets[0];
+  for (const bad of [{ stats: [-1, 2, 3, 4, 500] }, { metAt: "invalid" }, { agent: { toString: 0 } }, { place: 7 }]) {
+    assert.equal(parseCollection(JSON.stringify({ v: 1, pets: [{ ...good, ...bad }] })).bad, 1, JSON.stringify(bad));
+  }
+});
+
+test("pets that differ in looks are different encounters, even with the same name and stats", () => {
+  const { col } = addPets({ v: 1, pets: [] }, [item("t1"), item("t1", { shiny: true }), item("t1", { hat: "crown" })], NOW);
+  assert.equal(col.pets.length, 3);
+});
+
+test("saveNew refuses to grow the file past what Herdr can read back", async () => {
+  const f = memFile();
+  await assert.rejects(saveNew(f.read, f.write, [item("t1")], NOW, COLLECTION_PATH, 100), /full/);
+  assert.equal(f.text, null);
+});
+
+test("the recorder keeps what it couldn't save and tries again; pets seen during a save go in the next one", async () => {
+  let fail = true, release;
+  const saved = [];
+  const save = async (items) => {
+    if (fail) throw new Error("disk says no");
+    await new Promise((r) => { release = r; });
+    saved.push(...items.map((i) => i.pet.name));
+    return items.length;
+  };
+  const errors = [];
+  let now = 0;
+  const rec = makeRecorder({ save, now: () => now, retryMs: 1000, onError: (e) => errors.push(e.message) });
+  rec.see([item("t1", { name: "A" })]);
+  await rec.flush();
+  assert.deepEqual(errors, ["disk says no"]);
+  assert.equal(rec.pending(), 1);
+  await rec.flush();
+  assert.equal(errors.length, 1, "no retry before retryMs");
+  fail = false; now = 2000;
+  const first = rec.flush();
+  await Promise.resolve();
+  rec.see([item("t2", { name: "B" })]);
+  release(); await first;
+  assert.deepEqual(saved, ["A"]);
+  const second = rec.flush(); await Promise.resolve(); release(); await second;
+  assert.deepEqual(saved, ["A", "B"]);
+  assert.equal(rec.pending(), 0);
+  rec.see([item("t1", { name: "A" })]);
+  assert.equal(rec.pending(), 0, "a saved pet isn't queued again");
+});
+
+test("utf8Length counts UTF-8 bytes without TextEncoder (Herdr's QuickJS has none)", () => {
+  assert.equal(utf8Length("abc"), 3);
+  assert.equal(utf8Length("é"), 2);
+  assert.equal(utf8Length("✦"), 3);
+  assert.equal(utf8Length("😀"), 4);
+  const s = "Ricam · ✦ 😀 é";
+  assert.equal(utf8Length(s), Buffer.byteLength(s));
+});
+
+test("the recorder hands over what it still has to save", () => {
+  const rec = makeRecorder({ save: async () => 0 });
+  rec.see([item("t1"), item("t2", { name: "B" })]);
+  assert.deepEqual(rec.items().map((i) => i.address), ["t1", "t2"]);
 });

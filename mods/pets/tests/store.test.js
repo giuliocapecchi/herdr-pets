@@ -82,10 +82,11 @@ test("two copies writing the same new frame: the loser of the race still succeed
   const fs = memFs();
   // The other copy writes between our read and our write, so ours is stale.
   let raced = false;
-  const read = async (p) => { const v = await fs.read(p); if (!raced) { raced = true; await fs.write(p, "<svg/>", null); } return v; };
+  const { grid, dy } = compose(pet(), "work", 0), drawn = toSvg(grid, dy);
+  const read = async (p) => { const v = await fs.read(p); if (!raced) { raced = true; await fs.write(p, drawn, null); } return v; };
   const store = makeStore({ root: "/r", read, write: fs.write });
   const rel = await store.ensure(pet(), "work", 0);
-  assert.match(rel, /\.svg$/);
+  assert.equal(await fs.read(`/r/${rel}`), drawn, "the winner's sprite stays");
 });
 
 test("toSvg declares a large size, so a big card draws the pet sharp instead of upscaling 24 px", () => {
@@ -121,4 +122,17 @@ test("the egg is its own still sprite", async () => {
   assert.match(rel, /-egg-0\.svg$/);
   assert.match(files.get(`/h/${rel}`), /<rect /);
   assert.deepEqual(framesOf("egg"), [0]);
+});
+
+test("a sprite file that isn't a drawn sprite (empty, truncated) is written again", async () => {
+  const p = { species: "cat", rarity: "common", eyes: "dot", hat: null, shiny: false };
+  const files = new Map(), path = (rel) => `/h/${rel}`;
+  const rel = `data/pets/sprites/${spriteKey(p, "idle", 0)}.svg`;
+  for (const broken of ["", "<svg/>", "<svg xmlns"]) {
+    files.set(path(rel), broken);
+    const store = makeStore({ root: "/h", read: async (q) => files.get(q) ?? null, write: async (q, t, expected) => {
+      if (expected !== (files.get(q) ?? null)) throw new Error("stale"); files.set(q, t); return null; } });
+    await store.ensure(p, "idle", 0);
+    assert.match(files.get(path(rel)), /<rect [^>]+\/><\/svg>$/, JSON.stringify(broken));
+  }
 });

@@ -159,8 +159,8 @@ test("a pet already out stays, whatever its agent's status now", () => {
   assert.equal(r.changed, false);
 });
 
-test("worked: working, needs-you and done mean the agent got a prompt; idle doesn't", () => {
-  assert.deepEqual(["working", "blocked", "done", "idle"].map(worked), [true, true, true, false]);
+test("worked: working and done mean the agent got a prompt; idle doesn't, nor needs-you (a trust or permission prompt can come before any)", () => {
+  assert.deepEqual(["working", "blocked", "done", "idle"].map(worked), [true, false, true, false]);
 });
 
 test("hatchedBy: a main agent hatches once it has worked; a sub-agent at once, without an egg", () => {
@@ -168,4 +168,11 @@ test("hatchedBy: a main agent hatches once it has worked; a sub-agent at once, w
   const terms = [{ address: "t1", parent: null }, { address: "t2" }, { address: "t3", parent: "t2" }];
   const hatched = hatchedBy(agents, terms);
   assert.deepEqual(["t1", "t2", "t3"].map(hatched), [false, true, true]);
+});
+
+test("an unreadable stored pet goes even while its agent is still an egg, so the list never trips on it", () => {
+  const r = reconcile({ t1: { species: "cat" } }, ["t1"], () => false, mulberry32(30), () => false);
+  assert.deepEqual(r.cast, {});
+  assert.deepEqual(r.rerolled, ["t1"]);
+  assert.equal(r.changed, true);
 });

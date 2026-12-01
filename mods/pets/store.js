@@ -52,13 +52,15 @@ export function makeStore({ root, read, write }) {
       const job = (async () => {
         try {
           const old = await read(path);
-          if (old === null) {
+          // A file that isn't a whole drawn sprite (empty, truncated) is written again over itself.
+          const whole = (t) => typeof t === "string" && t.startsWith("<svg") && t.includes("<rect") && t.endsWith("</svg>");
+          if (!whole(old)) {
             const { grid, dy } = art(pet, pose, frame);
             try {
-              await write(path, toSvg(grid, dy), null);
+              await write(path, toSvg(grid, dy), old);
             } catch (e) {
               // Another copy (the card, another window) may have written it first: that's fine.
-              if ((await read(path)) === null) throw e;
+              if (!whole(await read(path))) throw e;
             }
           }
           done.add(rel);

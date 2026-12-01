@@ -4,16 +4,22 @@ import { RARITIES } from "./sprites.js";
 import { validPet } from "./roll.js";
 
 export const COLLECTION_PATH = "data/pets/collection.json";
+// Herdr's readTextFile reads at most 1 MiB: past this the file couldn't be read back.
+export const MAX_BYTES = 1000000;
 const RANK = Object.fromEntries(RARITIES.map((r, i) => [r.id, i]));
 const empty = () => ({ v: 1, pets: [] });
 const total = (stats) => stats.reduce((a, b) => a + b, 0);
 
-// One pet on one terminal: a reroll there, or the same looks elsewhere, is another entry.
-export const entryId = (address, p) => `${address}|${p.species}|${p.name}|${p.stats.join(",")}`;
-const validEntry = (e) => validPet(e) && typeof e.id === "string" && typeof e.metAt === "string";
+// One pet on one terminal, by everything it is: a reroll there, or the same pet elsewhere, is another.
+export const entryId = (address, p) =>
+  `${address}|${p.species}|${p.rarity}|${p.eyes}|${p.hat ?? "none"}|${p.shiny ? "shiny" : "plain"}|${p.name}|${p.stats.join(",")}`;
+const validEntry = (e) => validPet(e) && typeof e.id === "string" && typeof e.agent === "string" && typeof e.place === "string"
+  && typeof e.metAt === "string" && !Number.isNaN(Date.parse(e.metAt))
+  && e.stats.every((v) => Number.isInteger(v) && v >= 0 && v <= 100);
 
-// The file's text (null when there is none yet) as a collection. Throws on anything else, so a
-// damaged file is reported and never overwritten; single bad entries are only skipped.
+// The file's text (null when there is none yet) as a collection. Throws on anything that isn't a
+// version-1 collection, so it is reported and never overwritten. Damaged rows are left out of what's
+// shown and counted in `bad`: saveNew then refuses to write, since the rewrite would lose them.
 export function parseCollection(text) {
   if (text === null || text === undefined) return empty();
   let data;
@@ -21,7 +27,9 @@ export function parseCollection(text) {
   if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.pets)) {
     throw new Error("the pet collection file isn't a collection (no pets list)");
   }
-  return { v: 1, pets: data.pets.filter(validEntry) };
+  if (data.v !== 1) throw new Error(`the pet collection file is version ${JSON.stringify(data.v ?? null)}, this Pets reads version 1`);
+  const pets = data.pets.filter(validEntry);
+  return { v: 1, pets, bad: data.pets.length - pets.length };
 }
 
 // items: [{ address, pet, agent, place }]. Returns the collection with the new ones and how many.
@@ -35,7 +43,7 @@ export function addPets(col, items, now) {
     fresh.push({ id, species: p.species, rarity: p.rarity, eyes: p.eyes, hat: p.hat, shiny: p.shiny, name: p.name,
       stats: [...p.stats], agent: agent ?? "", place: place ?? "", metAt: new Date(now).toISOString() });
   }
-  return { col: fresh.length ? { v: 1, pets: [...col.pets, ...fresh] } : col, added: fresh.length };
+  return { col: fresh.length ? { v: 1, pets: [...col.pets, ...fresh] } : { v: 1, pets: col.pets }, added: fresh.length };
 }
 
 // Which of two pets is better: rarity first, then shiny, then the higher stat total.
@@ -66,17 +74,65 @@ export function summary(col) {
 
 // Adds the new pets to the file. Reads, merges and writes against what it read; if another copy
 // wrote in between, it reads again. Rejects when the file can't be read as a collection.
-export async function saveNew(read, write, items, now, path = COLLECTION_PATH) {
+export async function saveNew(read, write, items, now, path = COLLECTION_PATH, maxBytes = MAX_BYTES) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const text = await read(path);
-    const { col, added } = addPets(parseCollection(text), items, now);
+    const old = parseCollection(text);
+    if (old.bad) throw new Error(`the pet collection has ${old.bad} damaged ${old.bad === 1 ? "entry" : "entries"}; it isn't written until fixed, so none is lost`);
+    const { col, added } = addPets(old, items, now);
     if (!added) return 0;
+    const next = JSON.stringify(col);
+    if (utf8Length(next) > maxBytes) throw new Error(`the pet collection is full (Herdr reads files up to 1 MiB): new pets aren't saved`);
     try {
-      await write(path, JSON.stringify(col), text);
+      await write(path, next, text);
       return added;
     } catch (e) {
       if (attempt === 4) throw new Error(`couldn't save the pet collection to ${path}: ${e?.message ?? e}`);
     }
   }
   return 0;
+}
+
+// Bytes of a string in UTF-8. Herdr's QuickJS has no TextEncoder.
+export function utf8Length(str) {
+  let n = 0;
+  for (const ch of str) {
+    const c = ch.codePointAt(0);
+    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+  }
+  return n;
+}
+
+// Keeps every pet seen until it is saved, whatever happens to its agent meanwhile. see() queues new
+// pets; flush() saves the queue (one save at a time, pets seen during it go in the next); a failure
+// keeps the queue, reports through onError and waits retryMs before trying again.
+export function makeRecorder({ save, now = Date.now, retryMs = 60000, onError }) {
+  const pending = new Map(), saved = new Set();
+  let busy = false, retryAt = 0;
+  return {
+    see(items) {
+      for (const it of items) {
+        const id = entryId(it.address, it.pet);
+        if (!saved.has(id) && !pending.has(id)) pending.set(id, it);
+      }
+    },
+    pending: () => pending.size,
+    items: () => [...pending.values()],
+    async flush() {
+      if (busy || !pending.size || now() < retryAt) return false;
+      busy = true;
+      const batch = [...pending];
+      try {
+        await save(batch.map(([, it]) => it));
+        for (const [id] of batch) { pending.delete(id); saved.add(id); }
+        return true;
+      } catch (e) {
+        retryAt = now() + retryMs;
+        onError?.(e);
+        return false;
+      } finally {
+        busy = false;
+      }
+    },
+  };
 }

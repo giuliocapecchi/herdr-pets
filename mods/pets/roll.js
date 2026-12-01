@@ -63,8 +63,9 @@ export function dropPredicate(terminals, machines) {
   return (address) => !live.has(address) && ready.has(machineOf(address));
 }
 
-// An agent has had a prompt once it shows working, needs-you or done; a fresh one sits idle.
-export const worked = (status) => status === "working" || status === "blocked" || status === "done";
+// An agent has had a prompt once Herdr sees it working or done. Not needs-you: a fresh agent can
+// open on a trust or permission prompt before anyone wrote to it.
+export const worked = (status) => status === "working" || status === "done";
 
 // Whether each listed agent may have its pet: a main agent once it has worked (the person wrote to
 // it), a sub-agent at once (its parent started it with a task). terminals() says who has a parent.
@@ -89,8 +90,10 @@ export function reconcile(stored, agents, canDrop, rnd, hatched = () => true) {
     if (!listed.has(address) && canDrop(address)) { delete cast[address]; changed = true; }
   }
   for (const address of agents) {
-    if (validPet(cast[address]) || !hatched(address)) continue;
-    if (cast[address] !== undefined) rerolled.push(address);
+    if (validPet(cast[address])) continue;
+    // An unreadable entry goes now, egg or not: everything else may trust that a pet is a pet.
+    if (cast[address] !== undefined) { rerolled.push(address); delete cast[address]; changed = true; }
+    if (!hatched(address)) continue;
     cast[address] = rollPet(rnd);
     changed = true;
   }

@@ -36,8 +36,11 @@ function gif(name, draw) {
     args.push("-delay", String(((swaps[i + 1] ?? cycle) - t) / 10), "-density", "192", "-background", "none", file);
   });
   now = 0;
-  execFileSync("convert", [...args, "-loop", "0", "-layers", "Optimize", `docs/${name}.gif`]);
-  rmSync(dir, { recursive: true });
+  try {
+    execFileSync("convert", [...args, "-loop", "0", "-layers", "Optimize", `docs/${name}.gif`]);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 }
 function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 
