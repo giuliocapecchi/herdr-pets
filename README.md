@@ -32,7 +32,7 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
   - **Needs you:** a red `!` bobs over its head.
   - **Done:** happy eyes and gold stars, until you look.
   - **Idle:** it falls asleep, `Zz`.
-- **Card:** click a pet to see it big, in its rarity's colours, with its name, species, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon and a line of its own ("I've already dug three tunnels through your monorepo").
+- **Card:** click a pet to see it big, in its rarity's colours, with its name, species, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon and a line of its own in a pixel dialogue box ("I've already dug three tunnels through your monorepo").
 - **Epic and Legendary** cards come alive: an Epic's aura breathes and motes of light drift behind it; a Legendary has slow beams of gold and twinkling sparkles.
 - **Shiny:** 1 in 50 pets is shiny, whatever its rarity: new colours and a holographic card, with a rainbow frame and a sheen sliding behind the pet.
 - **Collection:** every pet you meet is kept in a collection, open it with ✦ in the agents list or **Pets: collection** in the command palette. Each of the 18 species shows the best pet you met of it (rarity first, then shiny, then stats), or a grey shadow until you meet one; pick it to see everyone you met, gone or still with you.
