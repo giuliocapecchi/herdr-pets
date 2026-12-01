@@ -62,24 +62,19 @@ From Uncommon up, pets wear one of seven hats, and every pet has one of six eye 
 
 Made for Herdr 0.1.18. Tested on Linux; macOS should work but is untested.
 
-```sh
-git clone https://github.com/giuliocapecchi/herdr-pets
-cd herdr-pets
-./install.sh
-herdr-app do layout.switch '{"name":"pets"}'   # or press ctrl-shift-l until you reach Pets
-```
+Ask the agent in Herdr:
 
-### Uninstall
+> add herdr.dev/layouts/giuliocapecchi/herdr-pets
 
-Switch to another layout first, then:
+Or by hand:
 
 ```sh
-H="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
-rm -rf "$H/mods/pets" "$H/data/pets/sprites" "$H/data/pets/fx"
-rm -f "$H/layouts/pets.json" "$H/layouts/pets.svg"
+git clone https://github.com/giuliocapecchi/herdr-pets && herdr-pets/install.sh
 ```
 
-This keeps your collection (`data/pets/collection.json`); `rm -rf "$H/data/pets"` deletes it too.
+Then press `ctrl-shift-l` until you reach Pets.
+
+To remove it, run `herdr-pets/install.sh --uninstall`. Your collection stays; `--purge` deletes it too.
 
 ## Credits
 

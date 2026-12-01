@@ -2,6 +2,10 @@
 # Installs Herdr Pets into a Herdr desktop home: the `pets` mod and the `pets` layout.
 # Anything it would replace is moved to backups/pets-<time>/ first. It never switches your layout
 # and never touches settings.json or programs.json.
+#
+#   ./install.sh               install or update
+#   ./install.sh --uninstall   remove it, keep your collection
+#   ./install.sh --purge       remove it and the collection
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,6 +26,31 @@ keep_aside() {
     echo "  moved the old $1 to backups/pets-$STAMP/"
   fi
 }
+
+uninstall() {
+  [ -e "$HERDR_HOME/mods/pets/.herdr-pets" ] || fail "Herdr Pets isn't installed in $HERDR_HOME."
+  # Removing the shown layout would leave the window empty: move to Herdr's own first.
+  if grep -q '"layout": *"pets"' "$HERDR_HOME/shared.json" 2>/dev/null; then
+    command -v herdr-app >/dev/null || fail "Pets is the shown layout; switch away first (ctrl-shift-l)."
+    herdr-app do layout.switch '{"name":"main"}' >/dev/null || fail "couldn't switch away from Pets."
+    echo "  switched to the main layout"
+  fi
+  rm -rf -- "$HERDR_HOME/mods/pets" "$HERDR_HOME/data/pets/sprites" "$HERDR_HOME/data/pets/fx"
+  rm -f -- "$HERDR_HOME/layouts/pets.json" "$HERDR_HOME/layouts/pets.svg"
+  if [ "$1" = purge ]; then
+    rm -rf -- "$HERDR_HOME/data/pets"
+    echo "Herdr Pets removed, collection included."
+  else
+    echo "Herdr Pets removed. Your collection stays in data/pets/; ./install.sh --purge deletes it."
+  fi
+}
+
+case "${1:-}" in
+  "") ;;
+  --uninstall) uninstall keep; exit ;;
+  --purge) uninstall purge; exit ;;
+  *) fail "unknown option $1 (use --uninstall or --purge)" ;;
+esac
 
 # A mod or layout called pets that this script didn't install isn't ours to move: Herdr's rule is
 # never to overwrite a name clash. HERDR_PETS_REPLACE=1 moves it to backups/ anyway.
