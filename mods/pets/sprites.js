@@ -4,68 +4,68 @@
 // ["e",cx,cy,rx,ry,key] ellipse · ["r",x,y,w,h,key] rect · ["p",[[x,y]...],key] polygon · key null erases.
 // hatX: the column a hat sits on. eyes: centres of the 3×3 eye cells.
 export const SPECIES = [
-  { id: "duck", name: "Papera", hatX: 14, eyes: [[15, 9]], pal: { b: "#f6cf45", l: "#fbe58c", a: "#f08a24", d: "#d9a514" },
+  { id: "duck", name: "Duck", hatX: 14, eyes: [[15, 9]], pal: { b: "#f6cf45", l: "#fbe58c", a: "#f08a24", d: "#d9a514" },
     shapes: [["e",10,17,7,5,"b"],["e",14.5,10,4.5,4.5,"b"],["r",18,10,3,2,"a"],["e",9,17,3.5,2.5,"d"],["r",8,22,3,1,"a"],["r",13,22,3,1,"a"]],
-    quip: "Quack. Hai provato a spiegarlo a me?" },
-  { id: "goose", name: "Oca", hatX: 16, eyes: [[17, 7]], pal: { b: "#f4f1ea", l: "#d9d3c4", a: "#f08a24" },
+    quip: "Quack. Have you tried explaining it to me?" },
+  { id: "goose", name: "Goose", hatX: 16, eyes: [[17, 7]], pal: { b: "#f4f1ea", l: "#d9d3c4", a: "#f08a24" },
     shapes: [["e",10,18,7,4.5,"b"],["e",8,17.5,4,2.5,"l"],["r",14,8,3,9,"b"],["e",16,8,3.5,3,"b"],["r",19,8,3,2,"a"]],
-    quip: "Onk! Chi ha toccato il mio branch?" },
-  { id: "blob", name: "Gnocco", hatX: 12, eyes: [[9, 14],[14, 14]], pal: { b: "#7bd389", l: "#c4f3cb" },
+    quip: "Honk! Who touched my branch?" },
+  { id: "blob", name: "Blob", hatX: 12, eyes: [[9, 14],[14, 14]], pal: { b: "#7bd389", l: "#c4f3cb" },
     shapes: [["e",12,15,8.5,7,"b"],["e",12,21,9.5,1.5,"b"],["e",8,11,2,1.2,"l"],["r",11,17,2,1,"k"]],
-    quip: "Sono fatto al 90% di caffè e stack trace." },
-  { id: "cat", name: "Gatto", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#f0a35a", l: "#fbd3a3", d: "#c9762f", p: "#f08a9a" },
+    quip: "I'm 90% coffee and stack traces." },
+  { id: "cat", name: "Cat", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#f0a35a", l: "#fbd3a3", d: "#c9762f", p: "#f08a9a" },
     shapes: [["e",19.5,17,1.5,4,"b"],["e",12,18,6.5,4.5,"b"],["e",12,19,3,2.5,"l"],["e",12,12,6.5,5,"b"],["p",[[6,10],[6.5,4],[10.5,8]],"b"],["p",[[18,10],[17.5,4],[13.5,8]],"b"],["r",11,7,2,2,"d"],["r",11,14,2,1,"p"]],
-    quip: "Ho fatto cadere il tuo commit dal tavolo. Apposta." },
-  { id: "dragon", name: "Drago", hatX: 15, eyes: [[14, 10],[17, 10]], pal: { b: "#5bbf6a", l: "#f1e3a8", a: "#f3e6c4", d: "#3c8d4a" },
+    quip: "I knocked your commit off the table. On purpose." },
+  { id: "dragon", name: "Dragon", hatX: 15, eyes: [[14, 10],[17, 10]], pal: { b: "#5bbf6a", l: "#f1e3a8", a: "#f3e6c4", d: "#3c8d4a" },
     shapes: [["p",[[5,20],[1,15],[3,14],[8,18]],"b"],["p",[[8,14],[4,7],[7,8],[10,6],[11,13]],"d"],["e",12,17,6,5,"b"],["e",13,18,3,3,"l"],["e",15,11,5,4,"b"],["e",19,12,2.5,2,"b"],["p",[[12,8],[11,4],[14,7]],"a"],["p",[[17,8],[18,4],[19.5,8]],"a"],["r",20,11,1,1,"k"],["r",9,21,2,2,"d"],["r",14,21,2,2,"d"]],
-    quip: "Sputo fuoco solo sui test flaky." },
-  { id: "octopus", name: "Polpo", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#e57bb0", l: "#f7b9d7", d: "#b84d86" },
+    quip: "I only breathe fire on flaky tests." },
+  { id: "octopus", name: "Octopus", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#e57bb0", l: "#f7b9d7", d: "#b84d86" },
     shapes: [["e",12,12,7,6.5,"b"],["r",5,15,2,6,"b"],["r",8,16,2,6,"b"],["r",11,16,2,6,"b"],["r",14,16,2,6,"b"],["r",17,15,2,6,"b"],["r",4,20,1,1,"b"],["r",19,20,1,1,"b"],["e",8,8,1.2,1.2,"l"],["e",15,7.5,1,1,"l"],["r",11,15,2,1,"d"]],
-    quip: "Otto braccia, zero merge conflict." },
-  { id: "owl", name: "Gufo", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#a0724a", l: "#e9d6b4", a: "#f0a830", d: "#6f4b2e" },
+    quip: "Eight arms, zero merge conflicts." },
+  { id: "owl", name: "Owl", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#a0724a", l: "#e9d6b4", a: "#f0a830", d: "#6f4b2e" },
     shapes: [["e",5.5,16,1.5,4,"d"],["e",18.5,16,1.5,4,"d"],["e",12,15,7,7.5,"b"],["p",[[6,10],[5,5],[9,8]],"b"],["p",[[18,10],[19,5],[15,8]],"b"],["e",12,18,4,4,"l"],["r",11,17,1,1,"d"],["r",13,19,1,1,"d"],["e",9.5,12.5,2.5,2.5,"w"],["e",14.5,12.5,2.5,2.5,"w"],["p",[[11,14],[13,14],[12,16]],"a"],["r",9,22,2,1,"a"],["r",13,22,2,1,"a"]],
-    quip: "Hoo… hai letto la documentazione? No? Hoo." },
-  { id: "penguin", name: "Pinguino", hatX: 12, eyes: [[10, 11],[13, 11]], pal: { b: "#2c3550", l: "#ffffff", a: "#f5a623", d: "#1d2438" },
+    quip: "Hoo… did you read the docs? No? Hoo." },
+  { id: "penguin", name: "Penguin", hatX: 12, eyes: [[10, 11],[13, 11]], pal: { b: "#2c3550", l: "#ffffff", a: "#f5a623", d: "#1d2438" },
     shapes: [["e",5.5,16,1.5,4,"d"],["e",18.5,16,1.5,4,"d"],["e",12,15,6.5,7.5,"b"],["e",12,17,4.5,5,"l"],["e",12,11,4,2.5,"l"],["r",11,13,2,1,"a"],["r",8,22,3,1,"a"],["r",13,22,3,1,"a"]],
-    quip: "Tutto sotto controllo. Fa solo un po’ freddo in prod." },
-  { id: "turtle", name: "Tartaruga", hatX: 11, eyes: [[20, 14]], pal: { b: "#9ccf6a", d: "#4f8a3c", a: "#d8c27a", s: "#6fae55" },
+    quip: "All under control. Prod is just a bit chilly." },
+  { id: "turtle", name: "Turtle", hatX: 11, eyes: [[20, 14]], pal: { b: "#9ccf6a", d: "#4f8a3c", a: "#d8c27a", s: "#6fae55" },
     shapes: [["r",5,19,3,3,"b"],["r",14,19,3,3,"b"],["r",2,18,2,1,"b"],["e",19.5,15,3,2.5,"b"],["e",11,15,7.5,6,"d"],["r",3,18,16,2,"a"],["e",11,13,2.5,2,"s"],["e",6.5,15.5,1.5,1.5,"s"],["e",15.5,15.5,1.5,1.5,"s"]],
-    quip: "Piano piano. Tanto il CI è lento uguale." },
-  { id: "snail", name: "Lumaca", hatX: 10, eyes: [[16, 8],[19, 8]], pal: { b: "#c7d48f", a: "#d98b4a", d: "#9c5a28" },
+    quip: "Slow and steady. CI is slow anyway." },
+  { id: "snail", name: "Snail", hatX: 10, eyes: [[16, 8],[19, 8]], pal: { b: "#c7d48f", a: "#d98b4a", d: "#9c5a28" },
     shapes: [["e",12,20,9,2,"b"],["e",18,16,2.5,4,"b"],["r",16,8,1,5,"b"],["r",19,8,1,5,"b"],["e",10,14,6,6,"a"],["r",8,11,5,1,"d"],["r",12,11,1,5,"d"],["r",8,15,5,1,"d"],["r",8,12,1,3,"d"],["r",10,13,1,1,"d"]],
-    quip: "Arrivo, arrivo. Sto ancora facendo il checkout." },
-  { id: "ghost", name: "Fantasma", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#ecebf7", p: "#f5b0c8" },
+    quip: "Coming, coming. Still checking out." },
+  { id: "ghost", name: "Ghost", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#ecebf7", p: "#f5b0c8" },
     shapes: [["e",12,12,7,6.5,"b"],["r",5,12,14,9,"b"],["e",8,20.8,1.2,1.3,null],["e",12,20.8,1.2,1.3,null],["e",16,20.8,1.2,1.3,null],["r",6,15,2,1,"p"],["r",16,15,2,1,"p"],["e",12,16,1,1.2,"k"]],
-    quip: "Buu! Ah no, era solo un segfault." },
+    quip: "Boo! Oh no, just a segfault." },
   { id: "axolotl", name: "Axolotl", hatX: 12, eyes: [[9, 11],[14, 11]], pal: { b: "#f7a9c4", l: "#fcd5e3", d: "#e0628f" },
     shapes: [["p",[[16,19],[21,16],[20,21]],"b"],["e",12,18,5,4,"b"],["e",12,12,7,5,"b"],["r",2,9,4,1,"d"],["r",2,11,4,1,"d"],["r",2,13,4,1,"d"],["r",18,9,4,1,"d"],["r",18,11,4,1,"d"],["r",18,13,4,1,"d"],["r",11,14,2,1,"d"],["e",12,19,2.5,2,"l"]],
-    quip: "Rigenero il codice perso. Più o meno." },
-  { id: "capybara", name: "Capibara", hatX: 12, eyes: [[9, 10],[14, 10]], pal: { b: "#b07a4e", l: "#c99a6e", d: "#7a5233" },
+    quip: "I regenerate lost code. Mostly." },
+  { id: "capybara", name: "Capybara", hatX: 12, eyes: [[9, 10],[14, 10]], pal: { b: "#b07a4e", l: "#c99a6e", d: "#7a5233" },
     shapes: [["e",12,18,8.5,4.5,"b"],["e",6.5,7,1.5,1.5,"d"],["e",17.5,7,1.5,1.5,"d"],["e",12,11,6,5,"b"],["e",12,14,4,2.2,"l"],["r",10,13,1,1,"d"],["r",13,13,1,1,"d"],["r",7,22,2,1,"d"],["r",15,22,2,1,"d"]],
-    quip: "Tranquillo. Tutto passa, anche questo bug." },
+    quip: "Relax. Everything passes, this bug too." },
   { id: "cactus", name: "Cactus", hatX: 12, eyes: [[10, 11],[13, 11]], pal: { b: "#57a86a", a: "#c8693f", t: "#a5512d", p: "#ff7aa8", d: "#3d7d4c" },
     shapes: [["r",9,8,6,12,"b"],["e",12,8,3,2,"b"],["r",4,9,3,5,"b"],["r",6,12,3,2,"b"],["r",17,7,3,5,"b"],["r",15,10,3,2,"b"],["r",9,15,1,4,"d"],["r",14,15,1,4,"d"],["e",12,6,1.5,1,"p"],["r",7,19,10,4,"a"],["r",6,19,12,1,"t"],["r",11,13,2,1,"k"]],
-    quip: "Abbracciami. Ah, no. Meglio di no." },
+    quip: "Hug me. Actually, better not." },
   { id: "robot", name: "Robot", hatX: 8, eyes: [[9, 10],[14, 10]], eyeColor: "#59e3ff", pal: { b: "#a9b4c2", d: "#6c7889", v: "#23324a", c: "#59e3ff", r: "#ff5a5a" },
     shapes: [["r",11,3,2,3,"d"],["r",11,2,2,1,"r"],["r",6,6,12,8,"b"],["r",7,8,10,4,"v"],["r",5,8,1,3,"d"],["r",18,8,1,3,"d"],["r",10,14,4,1,"d"],["r",7,15,10,6,"b"],["r",10,16,4,3,"d"],["r",11,17,1,1,"c"],["r",12,17,1,1,"r"],["r",4,15,2,5,"d"],["r",18,15,2,5,"d"],["r",8,21,3,2,"d"],["r",13,21,3,2,"d"]],
-    quip: "BEEP. Ho eseguito i test. Erano zero. Tutti verdi." },
-  { id: "rabbit", name: "Coniglio", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#f2ede4", p: "#f5a9b8", d: "#d8d0c2" },
+    quip: "BEEP. Ran the tests. There were zero. All green." },
+  { id: "rabbit", name: "Rabbit", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#f2ede4", p: "#f5a9b8", d: "#d8d0c2" },
     shapes: [["e",9.5,5.5,1.8,4.5,"b"],["e",14.5,5.5,1.8,4.5,"b"],["e",9.5,5.5,.7,3,"p"],["e",14.5,5.5,.7,3,"p"],["e",12,19,6,3.5,"b"],["e",12,13,6,5,"b"],["r",11,15,2,1,"p"]],
-    quip: "Ho già scavato tre tunnel nel tuo monorepo." },
-  { id: "mushroom", name: "Fungo", hatX: 12, eyes: [[10, 15],[13, 15]], pal: { b: "#d9473f", l: "#ffffff", s: "#f1e2c4", d: "#c9b48f" },
+    quip: "I've already dug three tunnels through your monorepo." },
+  { id: "mushroom", name: "Mushroom", hatX: 12, eyes: [[10, 15],[13, 15]], pal: { b: "#d9473f", l: "#ffffff", s: "#f1e2c4", d: "#c9b48f" },
     shapes: [["e",12,12,9,6.5,"b"],["r",0,13,24,8,null],["r",5,12,14,1,"d"],["r",8,12,8,9,"s"],["e",12,20.5,4.5,1.5,"s"],["e",8,8.5,1.5,1.2,"l"],["e",15.5,7.5,1.2,1,"l"],["e",17,10.5,1,.8,"l"],["r",11,17,2,1,"k"]],
-    quip: "Cresco bene al buio, come i tuoi TODO." },
-  { id: "chonk", name: "Ciccione", hatX: 12, eyes: [[9, 13],[14, 13]], pal: { b: "#c9b39a", l: "#efe3d2", d: "#8f7a63", p: "#f08a9a" },
+    quip: "I grow well in the dark, like your TODOs." },
+  { id: "chonk", name: "Chonk", hatX: 12, eyes: [[9, 13],[14, 13]], pal: { b: "#c9b39a", l: "#efe3d2", d: "#8f7a63", p: "#f08a9a" },
     shapes: [["e",12,15.5,10,7,"b"],["p",[[5,11],[6,6],[9.5,9]],"b"],["p",[[19,11],[18,6],[14.5,9]],"b"],["e",12,18.5,6,3.5,"l"],["r",11,9,2,2,"d"],["r",11,15,2,1,"p"],["r",7,22,2,1,"d"],["r",15,22,2,1,"d"]],
-    quip: "Non sono grasso. Ho solo molte dipendenze." },
+    quip: "I'm not fat. I just have a lot of dependencies." },
 ];
 
 export const RARITIES = [
   { id: "common", name: "Common", stars: 1, weight: 60, floor: 5, outline: "#1b1d2a" },
   { id: "uncommon", name: "Uncommon", stars: 2, weight: 25, floor: 15, outline: "#1b1d2a" },
   { id: "rare", name: "Rare", stars: 3, weight: 10, floor: 25, outline: "#1a4aa8" },
-  { id: "epic", name: "Epic", stars: 4, weight: 4, floor: 35, outline: "#5a2196", aura: "rgba(160,90,230,.45)" },
-  { id: "legendary", name: "Legendary", stars: 5, weight: 1, floor: 50, outline: "#7a4f00", aura: "rgba(255,196,40,.55)", sparkle: "#ffe27a" },
+  { id: "epic", name: "Epic", stars: 4, weight: 4, floor: 35, outline: "#5a2196", aura: "#a05ae673" },
+  { id: "legendary", name: "Legendary", stars: 5, weight: 1, floor: 50, outline: "#7a4f00", aura: "#ffc4288c", sparkle: "#ffe27a" },
 ];
 const RAR = Object.fromEntries(RARITIES.map((r) => [r.id, r]));
 const SP = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
@@ -92,7 +92,11 @@ export const STATS = ["DEBUGGING", "PATIENCE", "CHAOS", "WISDOM", "SNARK"];
 export const species = (id) => SP[id];
 export const rarity = (id) => RAR[id];
 
-const BLINK = ["...", "kkk", "..."];
+// Asleep: shut eyes curved down, whatever the pet's eye style.
+const SLEEP = ["...", "kkk", "..."];
+const Z_BIG = ["kkkk", "..k.", ".k..", "kkkk"];
+const Z_SMALL = ["kkk", "..k", ".k.", "kkk"];
+const Z_COLOR = "#9fb4d8";
 const HAPPY = [".k.", "k.k", "..."];
 const INK = "#1b1d2a";
 const N4 = [[0, -1], [0, 1], [-1, 0], [1, 0]];
@@ -153,6 +157,9 @@ export function compose(pet, pose, frame) {
   const filled = (x, y) => inside(x, y) && g[y][x] !== null;
   const set = (x, y, c) => { if (inside(x, y)) out[y][x] = c; };
   const put = (x, y, c) => { if (inside(x, y) && out[y][x] === null) out[y][x] = c; };
+  // Aura and sparkle cells: decoration a sleeping Zz may cover (never the pet or its hat).
+  const decor = new Set();
+  const over = (x, y, c) => { if (inside(x, y) && (out[y][x] === null || decor.has(y * 24 + x))) out[y][x] = c; };
 
   for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
     const key = g[y][x];
@@ -163,7 +170,7 @@ export function compose(pet, pose, frame) {
     } else if (N4.some(([dx, dy]) => filled(x + dx, y + dy))) out[y][x] = "O";
   }
 
-  const pattern = pose === "idle" && frame === 1 ? BLINK : pose === "done" ? HAPPY : (EYES[pet.eyes] ?? EYES.dot).pattern;
+  const pattern = pose === "idle" ? SLEEP : pose === "done" ? HAPPY : (EYES[pet.eyes] ?? EYES.dot).pattern;
   const eyeCol = { k: sp.eyeColor ?? INK, w: "#ffffff", y: "#ffcf33" };
   for (const [ex, ey] of sp.eyes) pattern.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") set(ex - 1 + i, ey - 1 + j, eyeCol[ch]); }));
 
@@ -181,18 +188,24 @@ export function compose(pet, pose, frame) {
     const isO = (x, y) => inside(x, y) && out[y][x] === rar.outline;
     const ring = [];
     for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (out[y][x] === null && N4.some(([dx, dy]) => isO(x + dx, y + dy))) ring.push([x, y]);
-    for (const [x, y] of ring) out[y][x] = rar.aura;
+    for (const [x, y] of ring) { out[y][x] = rar.aura; decor.add(y * 24 + x); }
   }
 
-  const plus = (x, y, c, core) => { put(x, y, core); put(x - 1, y, c); put(x + 1, y, c); put(x, y - 1, c); put(x, y + 1, c); };
+  const deco = (x, y, c) => { if (inside(x, y) && out[y][x] === null) { out[y][x] = c; decor.add(y * 24 + x); } };
+  const plus = (x, y, c, core) => { deco(x, y, core); deco(x - 1, y, c); deco(x + 1, y, c); deco(x, y - 1, c); deco(x, y + 1, c); };
   const odd = frame === 1;
   if (rar.sparkle || pet.shiny) {
     const c = pet.shiny ? "#9ff3ff" : rar.sparkle;
-    if (odd) { plus(2, 3, c, "#ffffff"); plus(21, 19, c, "#ffffff"); } else { plus(21, 3, c, "#ffffff"); put(2, 18, c); }
+    if (odd) { plus(2, 3, c, "#ffffff"); plus(21, 19, c, "#ffffff"); } else { plus(21, 3, c, "#ffffff"); deco(2, 18, c); }
   }
 
   let dy = 0;
-  if (pose === "work") {
+  if (pose === "idle") {
+    // Zz to the right of the head, clear of any hat (hats span hatX-2..hatX+2).
+    // Zz in the top-right corner: a big Z, a small z below-left of it.
+    Z_BIG.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === "k") over(20 + i, j, Z_COLOR); }));
+    Z_SMALL.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === "k") over(17 + i, 4 + j, Z_COLOR); }));
+  } else if (pose === "work") {
     if (!odd) { dy = -1; put(sp.hatX + 5, top + 1, "#7fd3ff"); put(sp.hatX + 5, top + 2, "#7fd3ff"); }
     else for (const [x, y] of [[0, 14], [1, 14], [0, 17], [1, 17], [2, 17]]) put(x, y, "#9aa3b4");
   } else if (pose === "blocked") {

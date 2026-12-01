@@ -29,9 +29,22 @@ test("every species × hat × eyes × pose × frame composes inside 24×24", () 
     }
 });
 
-test("idle frame 1 blinks: differs from frame 0", () => {
-  const a = compose(pet(), "idle", 0).grid, b = compose(pet(), "idle", 1).grid;
-  assert.notDeepEqual(a, b);
+test("idle sleeps: closed eyes whatever the eye style, and a Z above the head", () => {
+  for (const eyes of Object.keys(EYES)) {
+    const { grid } = compose(pet({ eyes }), "idle", 0);
+    const cat = SPECIES.find((s) => s.id === "cat");
+    for (const [ex, ey] of cat.eyes) {
+      assert.deepEqual([grid[ey][ex - 1], grid[ey][ex], grid[ey][ex + 1]], [INK, INK, INK], `${eyes}: a shut lid`);
+      assert.notEqual(grid[ey - 1][ex], INK, `${eyes}: nothing above the lid`);
+      assert.notEqual(grid[ey + 1][ex], INK, `${eyes}: nothing below the lid`);
+    }
+  }
+  const { grid } = compose(pet(), "idle", 0);
+  assert.ok(grid.slice(0, 8).some((row) => row.some((c) => c === "#9fb4d8")), "a Z in the top rows");
+});
+
+test("idle is still: frame 1 equals frame 0", () => {
+  assert.deepEqual(compose(pet(), "idle", 1).grid, compose(pet(), "idle", 0).grid);
 });
 
 test("work frame 0 hops up one pixel, frame 1 stays down", () => {
@@ -42,7 +55,7 @@ test("work frame 0 hops up one pixel, frame 1 stays down", () => {
 test("blocked draws a ! in columns 21-22", () => {
   const { grid } = compose(pet(), "blocked", 0);
   assert.ok(grid[2][21] && grid[2][22]);
-  assert.equal(compose(pet(), "idle", 0).grid[2][21], null);
+  assert.equal(compose(pet(), "work", 1).grid[2][21], null);
 });
 
 test("rare and up tint the outline; common keeps ink", () => {
@@ -52,7 +65,7 @@ test("rare and up tint the outline; common keeps ink", () => {
 });
 
 test("epic and legendary have an aura; uncommon has none", () => {
-  const hasAura = (r) => [...colors(compose(pet({ rarity: r }), "idle", 0).grid)].some((c) => c.startsWith("rgba"));
+  const hasAura = (r) => [...colors(compose(pet({ rarity: r }), "idle", 0).grid)].some((c) => c.length === 9);
   assert.equal(hasAura("uncommon"), false);
   assert.equal(hasAura("epic"), true);
   assert.equal(hasAura("legendary"), true);
@@ -64,6 +77,11 @@ test("shiny recolors the body but not the hat", () => {
   const cat = SPECIES.find((s) => s.id === "cat");
   assert.ok(plain.has(cat.pal.l) && !shiny.has(cat.pal.l));
   assert.ok(shiny.has(HATS.crown && "#ffcf33"));
+});
+
+test("every colour is #rrggbb or #rrggbbaa (what GPUI takes)", () => {
+  for (const s of SPECIES) for (const rarity of ["common", "epic", "legendary"]) for (const shiny of [false, true]) for (const pose of POSES) for (const f of [0, 1])
+    for (const c of colors(compose(pet({ species: s.id, rarity, shiny, hat: "crown", eyes: "star" }), pose, f).grid)) assert.match(c, /^#[0-9a-f]{6}([0-9a-f]{2})?$/, c);
 });
 
 test("unknown species throws a clear error", () => {

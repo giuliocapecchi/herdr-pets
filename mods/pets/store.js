@@ -1,0 +1,51 @@
+// Sprite frames as SVG files under the app home, written once with herdr's writeTextFile and shown
+// with image(): two images per pet instead of hundreds of native blocks (which kept the window busy).
+// Pure: the file functions come in, so node tests use an in-memory stand-in.
+import { compose } from "./sprites.js";
+import { toRuns } from "./runs.js";
+
+export const SPRITE_DIR = "data/pets/sprites";
+// Bump when the art changes, so old files aren't shown for new looks.
+const ART_VERSION = 4;
+
+export function toSvg(grid, dy) {
+  const rects = toRuns(grid).map(({ x, y, w, c }) => {
+    const fill = c.length === 9 ? `fill="${c.slice(0, 7)}" fill-opacity="${(parseInt(c.slice(7), 16) / 255).toFixed(3)}"` : `fill="${c}"`;
+    return `<rect x="${x}" y="${y + dy}" width="${w}" height="1" ${fill}/>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">${rects.join("")}</svg>`;
+}
+
+export const spriteKey = (pet, pose, frame) =>
+  `v${ART_VERSION}-${pet.species}-${pet.rarity}-${pet.eyes}-${pet.hat ?? "none"}-${pet.shiny ? "shiny" : "plain"}-${pose}-${frame}`;
+
+// read(path) -> text|null and write(path, text, expected) are herdr's readTextFile/writeTextFile.
+export function makeStore({ root, read, write }) {
+  const done = new Set();
+  const inflight = new Map();
+  return {
+    ensure(pet, pose, frame) {
+      const rel = `${SPRITE_DIR}/${spriteKey(pet, pose, frame)}.svg`;
+      if (done.has(rel)) return Promise.resolve(rel);
+      if (inflight.has(rel)) return inflight.get(rel);
+      const path = `${root}/${rel}`;
+      const job = (async () => {
+        try {
+          const old = await read(path);
+          if (old === null) {
+            const { grid, dy } = compose(pet, pose, frame);
+            await write(path, toSvg(grid, dy), null);
+          }
+          done.add(rel);
+          return rel;
+        } catch (e) {
+          throw new Error(`can't write ${path}: ${e?.message ?? e}`);
+        } finally {
+          inflight.delete(rel);
+        }
+      })();
+      inflight.set(rel, job);
+      return job;
+    },
+  };
+}

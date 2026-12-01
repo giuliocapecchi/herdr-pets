@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { toSvg, spriteKey, makeStore } from "../store.js";
+import { compose } from "../sprites.js";
+
+const pet = (over = {}) => ({ species: "cat", rarity: "rare", eyes: "dot", hat: "crown", shiny: false, name: "Tofu", stats: [1, 2, 3, 4, 5], peak: 4, dump: 0, ...over });
+
+// An in-memory stand-in for readTextFile/writeTextFile.
+function memFs({ failWrite = false } = {}) {
+  const files = new Map(), writes = [];
+  return {
+    files, writes,
+    read: async (p) => files.get(p) ?? null,
+    write: async (p, text, expected) => {
+      writes.push(p);
+      if (failWrite) throw new Error("disk full");
+      if ((files.get(p) ?? null) !== expected) throw new Error("stale");
+      files.set(p, text);
+      return null;
+    },
+  };
+}
+
+test("toSvg draws every painted pixel as rects, crisp, with no NaN", () => {
+  const { grid, dy } = compose(pet(), "work", 0);
+  const svg = toSvg(grid, dy);
+  assert.match(svg, /^<svg [^>]*viewBox="0 0 24 24"[^>]*shape-rendering="crispEdges"/);
+  assert.ok(svg.endsWith("</svg>"));
+  assert.ok((svg.match(/<rect /g) ?? []).length > 20);
+  assert.ok(!svg.includes("NaN"));
+  const top = grid.findIndex((row) => row.some(Boolean));
+  const ys = [...svg.matchAll(/ y="(-?\d+)"/g)].map((m) => Number(m[1]));
+  assert.equal(Math.min(...ys), top - 1); // the hop frame is lifted one pixel
+});
+
+test("toSvg writes alpha colours as fill + fill-opacity", () => {
+  const g = Array.from({ length: 24 }, () => Array(24).fill(null)); g[0][0] = "#ffc4288c";
+  assert.match(toSvg(g, 0), /fill="#ffc428" fill-opacity="0.549"/);
+});
+
+test("spriteKey depends on looks and pose, not on name or stats", () => {
+  const k = spriteKey(pet(), "idle", 0);
+  assert.equal(k, spriteKey(pet({ name: "Other", stats: [9, 9, 9, 9, 9] }), "idle", 0));
+  assert.notEqual(k, spriteKey(pet({ hat: "halo" }), "idle", 0));
+  assert.notEqual(k, spriteKey(pet(), "idle", 1));
+  assert.notEqual(k, spriteKey(pet(), "work", 0));
+  assert.match(k, /^[a-z0-9-]+$/);
+});
+
+test("ensure writes a frame once and returns its path relative to the app home", async () => {
+  const fs = memFs(), store = makeStore({ root: "/home/x/.config/herdr-app", read: fs.read, write: fs.write });
+  const rel = await store.ensure(pet(), "idle", 0);
+  assert.match(rel, /^data\/pets\/sprites\/[a-z0-9-]+\.svg$/);
+  assert.ok(fs.files.has("/home/x/.config/herdr-app/" + rel));
+  await store.ensure(pet(), "idle", 0);
+  assert.equal(fs.writes.length, 1);
+});
+
+test("two ensures at once write the file once", async () => {
+  const fs = memFs(), store = makeStore({ root: "/r", read: fs.read, write: fs.write });
+  const [a, b] = await Promise.all([store.ensure(pet(), "done", 1), store.ensure(pet(), "done", 1)]);
+  assert.equal(a, b);
+  assert.equal(fs.writes.length, 1);
+});
+
+test("an existing file is not rewritten (e.g. after a restart)", async () => {
+  const fs = memFs(), store = makeStore({ root: "/r", read: fs.read, write: fs.write });
+  const rel = await store.ensure(pet(), "idle", 0);
+  const again = makeStore({ root: "/r", read: fs.read, write: fs.write });
+  assert.equal(await again.ensure(pet(), "idle", 0), rel);
+  assert.equal(fs.writes.length, 1);
+});
+
+test("a failed write rejects with the path and reason, and can be retried", async () => {
+  const fs = memFs({ failWrite: true }), store = makeStore({ root: "/r", read: fs.read, write: fs.write });
+  await assert.rejects(store.ensure(pet(), "idle", 0), (e) => /\/r\/data\/pets\/sprites\/.+\.svg/.test(e.message) && /disk full/.test(e.message));
+  await assert.rejects(store.ensure(pet(), "idle", 0));
+  assert.equal(fs.writes.length, 2);
+});
