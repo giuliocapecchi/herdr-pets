@@ -1,0 +1,12 @@
+Herdr Pets
+Copyright (c) 2026 Giulio Capecchi
+
+Everything in this repository is MIT-licensed (see LICENSE), except:
+
+- mods/pets/main.js is a modified copy of the `agents` mod shipped with the Herdr app
+  (https://github.com/herdrdev/herdr-app, version 0.1.18), licensed under the Apache License 2.0
+  (see LICENSES/Apache-2.0.txt). Changes: rows lead with the tab's name instead of the machine,
+  each agent draws a pet that is shown in its row and in a card, and the sort menu and overlays
+  open this mod instead of `agents`.
+- layouts/pets.json is a modified copy of Herdr's `main` layout (same license): its agents block
+  shows the `pets` mod.
