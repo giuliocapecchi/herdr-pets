@@ -6,7 +6,7 @@ import { toRuns } from "./runs.js";
 
 export const SPRITE_DIR = "data/pets/sprites";
 // Bump when the art changes, so old files aren't shown for new looks.
-const ART_VERSION = 8;
+const ART_VERSION = 9;
 
 // width/height: GPUI rasterizes an SVG at its declared size, so 24 would blur the 136 px card pet.
 export function toSvg(grid, dy) {
@@ -24,6 +24,8 @@ export const EGG = { species: "egg", rarity: "common", eyes: "dot", hat: null, s
 
 function art(pet, pose, frame) {
   if (pose === "egg") return { grid: eggGrid(), dy: 0 };
+  if (pose === "egg-crack") return { grid: eggGrid("crack"), dy: 0 };
+  if (pose === "egg-burst") return { grid: eggGrid("burst"), dy: 0 };
   if (pose !== "shadow") return compose(pet, pose, frame);
   const { grid } = compose(pet, "plain", 0);
   return { grid: grid.map((row) => row.map((c) => (c ? SHADOW : c))), dy: 0 };
