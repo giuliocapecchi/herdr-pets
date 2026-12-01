@@ -29,6 +29,6 @@ test("radar: the inner ring is at half the radius", () => {
 });
 
 test("every rarity has the card colours", () => {
-  for (const r of RARITIES) for (const k of ["bg", "hero", "light", "web", "grid", "ink", "label", "hi"])
+  for (const r of RARITIES) for (const k of ["bg", "deep", "hero", "light", "web", "grid", "ink", "label", "hi"])
     assert.match(r.card?.[k] ?? "", /^#[0-9a-f]{6}$/i, `${r.id}.card.${k}`);
 });

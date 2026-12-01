@@ -19,13 +19,15 @@ opens its card.
   ago on a second line; a badge (the logo on a dark 17px disc at the pet's bottom-right, also in the
   rail); or the logo in grey before the time.
 - **Rail** (sidebar narrower than 160px): only the pet, 24px, centred; its pose is the status.
-- **Pet card** (264×420 popup), in its rarity's own dark palette (`card` in `RARITIES`, whatever the
+- **Pet card** (264×440 popup), in its rarity's own dark palette (`card` in `RARITIES`, whatever the
   theme), with a 2px border in the rarity's colour: a 140px hero with a vertical gradient (rarity light →
   hero colour), the pet at 96px (a whole multiple of its 24px grid, so every pixel is the same size), a pill of stars top left, `✦ shiny` top right when shiny and pixel
   sparkles for Epic and Legendary; then the name (22px, weight 800) with the species in a pill; the five
   stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon painted with `window.paint_path`
   (outer ring, a ring at half, the pet's shape filled in the rarity's colour), each name at its corner
-  and only the best one with its number; and the species' one-liner in a box at the bottom.
+  and only the best one with its number; and the species' one-liner in a pixel RPG dialogue
+  box at the bottom: a cream frame and a deep inside (`card.deep`) with stepped corners, the pet's name in
+  capitals on a tag in the rarity's colour across its top edge, JetBrains Mono, and a ▼ bobbing in the corner.
   A round × on a dark disc, top right (`closeButton`), closes it; the collection has the same one.
 - **Shiny card**: the frame is a 2px rainbow (five two-colour gradient bands, GPUI gradients having two
   stops), and behind the pet the rainbow at 30% plus a layer of diagonal light (`Background.pattern_slash`)

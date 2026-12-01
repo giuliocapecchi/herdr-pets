@@ -349,7 +349,7 @@ export default class Pets extends View {
   }
 
   openCard(address) {
-    openOverlay({ mod: "pets", kind: "popup", width: 264, height: 420, frame: "none", props: { petCard: address } });
+    openOverlay({ mod: "pets", kind: "popup", width: 264, height: 440, frame: "none", props: { petCard: address } });
   }
 
   peek(addr) {
@@ -609,7 +609,7 @@ export default class Pets extends View {
             .child(icon(a.program, 11, t.dim) ?? div())
             .child(div().child([a.program?.name, when ? duration(now - when) : null].filter(Boolean).join(" · ")))
             .when(Boolean(stars), (el) => el.child(div().flex_none().text_size(10).text_color(rarity(p.rarity)?.color ?? t.dim).child(stars)))))
-          .when(typeStyle !== "line" && Boolean(stars), el => el.child(div().text_size(10).line_height(12).text_color(rarity(p.rarity)?.color ?? t.dim).child(stars))))
+          .when(typeStyle !== "line" && Boolean(stars), el => el.child(div().text_size(10).line_height("12px").text_color(rarity(p.rarity)?.color ?? t.dim).child(stars))))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
         .when(typeStyle === "right" && this.hovered !== a.address, (el) => el.child(icon(a.program, 13, t.dim) ?? div()))
