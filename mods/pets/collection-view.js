@@ -104,7 +104,9 @@ function panel(s, sp, state, sprite, pick, live) {
     .child(hero)
     .child(v_flex().flex_1().min_h(0).p(16).gap(12)
       .child(h_flex().justify_between().items_center()
-        .child(div().text_size(22).font_weight(800).truncate().child(p.name))
-        .child(div().text_size(12).text_color(c.label).child(`${sp.name} · met ${s.count} ${s.count === 1 ? "time" : "times"}`)))
+        .child(div().flex_1().min_w(0).text_size(22).font_weight(800).truncate().child(p.name))
+        .child(h_flex().gap(6).flex_none()
+          .child(div().px(10).py(3).rounded_full().border(1).border_color(r.color).bg(c.web).text_color(c.hi).text_size(11).font_weight(700).child(sp.name))
+          .child(div().px(8).py(3).rounded_full().bg(c.web).text_color(c.label).text_size(11).font_weight(700).tooltip(`Met ${s.count} ${s.count === 1 ? "time" : "times"}`).child(`×${s.count}`))))
       .child(v_flex().id("dex-met").flex_1().min_h(0).gap(6).overflow_y_scrollbar().children(s.met.map(row))));
 }
