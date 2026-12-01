@@ -8,3 +8,10 @@ export const AGENT_TYPE_STYLES = [
   { id: "right", label: "Icon on the right" },
 ];
 export const agentTypeStyle = (value) => (AGENT_TYPE_STYLES.some((s) => s.id === value) ? value : "inline");
+
+// The command palette's entries (mod.json) run "pets.type-<id>"; a shown list copy hears them.
+export const styleCommand = (id) => `type-${id}`;
+export const styleFromCommand = (cmd) => {
+  const id = typeof cmd === "string" && cmd.startsWith("type-") ? cmd.slice(5) : null;
+  return AGENT_TYPE_STYLES.some((s) => s.id === id) ? id : null;
+};

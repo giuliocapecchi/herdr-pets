@@ -12,7 +12,7 @@ import { rarity } from "./sprites.js";
 import { petCard } from "./card.js";
 import { collectionPage } from "./collection-view.js";
 import { hatchStage, HATCH_STEPS } from "./hatch.js";
-import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle } from "./options.js";
+import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle, styleFromCommand } from "./options.js";
 import { parseCollection, saveNew, entryId, makeRecorder, COLLECTION_PATH } from "./collection.js";
 
 const CAST_KEY = "pets.cast";
@@ -126,6 +126,8 @@ export default class Pets extends View {
       for (;;) {
         const c = await nextCommand();
         if (c === "collection") this.openCollection();
+        const style = styleFromCommand(c);
+        if (style) setShared(AGENT_TYPE_KEY, style);
         cx.notify();
       }
     });
