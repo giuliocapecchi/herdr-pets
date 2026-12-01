@@ -14,10 +14,13 @@ opens its card.
   when the tab has no name), stars for Rare and up in the rarity's colour (`#5f9bff` Rare, `#b47bf0` Epic,
   `#f0b43a` Legendary, `✦` for shiny), the time since the status changed and Herdr's status mark.
 - **Rail** (sidebar narrower than 160px): only the pet, 24px, centred; its pose is the status.
-- **Pet card** (300×430 popup): a 3px top border in the rarity's colour, `★★★☆☆  RARE`, the pet at 96px
-  on a surface panel, its name (20px bold), species and how many agents get that grade, eyes and hat,
-  five stat bars (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK; the highest in the foreground colour) and the
-  species' one-liner.
+- **Pet card** (300×480 popup), in its rarity's own dark palette (`card` in `RARITIES`, whatever the
+  theme), with a 2px border in the rarity's colour: a 176px hero with a vertical gradient (rarity light →
+  hero colour), the pet at 136px, a pill of stars top left, `✦ shiny` top right when shiny and pixel
+  sparkles for Epic and Legendary; then the name (22px, weight 800) with the species in a pill; the five
+  stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon painted with `window.paint_path`
+  (outer ring, a ring at half, the pet's shape filled in the rarity's colour), each name at its corner
+  and only the best one with its number; and the species' one-liner in a box at the bottom.
 - **Sprites**: 24×24 pixel art drawn from shapes per species (duck, goose, blob, cat, dragon, octopus,
   owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom, chonk), with an
   automatic outline and shading. Rare and up tint the outline (`#1a4aa8`, `#5a2196`, `#7a4f00`); Epic and
