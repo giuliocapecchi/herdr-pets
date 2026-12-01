@@ -1,9 +1,11 @@
 // A pet on screen: its two frames as images, swapped with a native opacity loop (no timers, no re-render).
 import { div, image } from "gpui-kit";
 
-// Loops only ease; swinging far past 0..1 makes the opacity cross over in about one frame, a crisp swap.
-const SWAP_LOW = -6;
-const SWAP_HIGH = 7;
+// Loops only ease: the opacity swings far past 0..1, so it crosses from one frame to the other in a
+// sliver of a millisecond. A narrower swing (it was -6..7) left about one drawn frame per swap with
+// both images half see-through: the pet looked to blink dim.
+const SWAP_LOW = -500;
+const SWAP_HIGH = 501;
 const PERIOD = { work: 800, blocked: 700 };
 
 export const poseOf = (status) => status === "working" ? "work" : status === "blocked" ? "blocked" : status === "done" ? "done" : "idle";
