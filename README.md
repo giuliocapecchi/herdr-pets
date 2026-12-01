@@ -37,7 +37,7 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
 - **Shiny:** 1 in 50 pets is shiny, whatever its rarity: new colours and a holographic card, with a rainbow frame and a sheen sliding behind the pet.
 - **Collection:** every pet you meet is kept in a collection, open it with ✦ in the agents list or **Pets: collection** in the command palette. Each of the 18 species shows the best pet you met of it (rarity first, then shiny, then stats), or a grey shadow until you meet one; pick it to see everyone you met, gone or still with you.
 - **Looks:** six eye styles and seven hats. Common pets go bareheaded.
-- **Agent type:** which program each agent is (Claude Code, Codex, pi…) shows on a second line under its name, with how long ago; the list's menu (top right) also offers a badge on the pet, an icon before the name or an icon on the right.
+- **Agent type:** the logo of each agent's program (Claude Code, Codex, pi…) shows before its name; the list's menu (top right) also offers a second line with the program and how long ago, a badge on the pet, or the logo on the right.
 - **Rows:** each row shows the tab's name, the pet's stars from Rare up, how long ago the status changed and Herdr's status mark. In the narrow sidebar, only the pet.
 - **Kept:** a pet belongs to its agent's terminal and stays while that terminal lives, across Herdr restarts. Sub-agents with a pane get one too, with their own card.
 
