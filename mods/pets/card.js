@@ -5,7 +5,8 @@ import { v_flex, h_flex } from "gpui-base";
 import { species, rarity, STATS } from "./sprites.js";
 import { peakOf, validPet } from "./roll.js";
 import { radar } from "./radar.js";
-import { rainbow, rounded, heroFx } from "./holo.js";
+import { rainbow, rounded, heroFx, closeButton } from "./holo.js";
+import { closeOverlay } from "herdr";
 
 // The popup is 300×480; inside the 2px frame the card is 296 wide with 12px corners.
 const CARD_W = 300, CARD_H = 480, INNER_W = 296, HERO_H = 176, TOP = [12, 12, 0, 0];
@@ -58,7 +59,8 @@ export function petCard(t, props, cast, agents, sprite) {
     .child(h_flex().relative().size_full().justify_center().items_center()
       .child(sprite(p, status, 136) ?? div().text_color(c.label).child("…")))
     .child(div().absolute().top(12).left(12).child(pill("★".repeat(r.stars), r.color, c.bg)))
-    .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).child(pill("✦ shiny", "#fff3c4", "#22163a"))));
+    .when(p.shiny, (el) => el.child(div().absolute().top(12).right(46).child(pill("✦ shiny", "#fff3c4", "#22163a"))))
+    .child(closeButton("card-close", () => closeOverlay(props.overlay), c.ink));
   const body = v_flex().relative().w(INNER_W + (p.shiny ? 0 : 4)).h(CARD_H - (p.shiny ? 4 : 0)).flex_none().bg(c.bg).rounded(p.shiny ? 12 : 14).overflow_hidden().text_color(c.ink)
     .when(!p.shiny, (el) => el.border(2).border_color(r.color))
     .child(hero)
