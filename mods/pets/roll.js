@@ -63,11 +63,23 @@ export function dropPredicate(terminals, machines) {
   return (address) => !live.has(address) && ready.has(machineOf(address));
 }
 
+// An agent has had a prompt once it shows working, needs-you or done; a fresh one sits idle.
+export const worked = (status) => status === "working" || status === "blocked" || status === "done";
+
+// Whether each listed agent may have its pet: a main agent once it has worked (the person wrote to
+// it), a sub-agent at once (its parent started it with a task). terminals() says who has a parent.
+export function hatchedBy(agents, terminals) {
+  const status = new Map(agents.map((a) => [a.address, a.status]));
+  const child = new Set(terminals.filter((t) => t.parent).map((t) => t.address));
+  return (address) => child.has(address) || worked(status.get(address));
+}
+
 // The cast after this render. canDrop(address) says whether a pet whose agent isn't listed may go
 // (its terminal ended and its machine is known); null means nothing may go yet, as right after a
 // start. A listed agent always keeps its pet. Listed agents without a valid pet get one; rerolled
 // names the addresses whose stored pet was unreadable, corrupt says the whole stored cast was.
-export function reconcile(stored, agents, canDrop, rnd) {
+// hatched(address): whether that agent has had a prompt; until then it gets no pet (an egg shows).
+export function reconcile(stored, agents, canDrop, rnd, hatched = () => true) {
   const corrupt = stored !== null && stored !== undefined && (typeof stored !== "object" || Array.isArray(stored));
   const cast = corrupt || !stored ? {} : { ...stored };
   const listed = new Set(agents);
@@ -77,7 +89,7 @@ export function reconcile(stored, agents, canDrop, rnd) {
     if (!listed.has(address) && canDrop(address)) { delete cast[address]; changed = true; }
   }
   for (const address of agents) {
-    if (validPet(cast[address])) continue;
+    if (validPet(cast[address]) || !hatched(address)) continue;
     if (cast[address] !== undefined) rerolled.push(address);
     cast[address] = rollPet(rnd);
     changed = true;

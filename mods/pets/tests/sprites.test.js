@@ -1,7 +1,7 @@
 // Run with: node --test mods/pets/tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SPECIES, RARITIES, HATS, EYES, STATS, compose } from "../sprites.js";
+import { SPECIES, RARITIES, HATS, EYES, STATS, compose, eggGrid } from "../sprites.js";
 
 const INK = "#1b1d2a";
 const POSES = ["idle", "work", "blocked", "done"];
@@ -110,4 +110,13 @@ test("a hat stays visible on every species, even on the work hop frame", () => {
 
 test("unknown species throws a clear error", () => {
   assert.throws(() => compose(pet({ species: "unicorn" }), "idle", 0), /unknown species: unicorn/);
+});
+
+test("the egg is a 24×24 shape with an outline, shown until a pet hatches", () => {
+  const g = eggGrid();
+  assert.equal(g.length, 24);
+  assert.ok(g.every((row) => row.length === 24));
+  const cells = g.flat().filter(Boolean);
+  assert.ok(cells.length > 150, `${cells.length} painted`);
+  assert.ok(cells.includes("#1b1d2a"), "outlined in ink");
 });

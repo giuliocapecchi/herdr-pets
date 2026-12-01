@@ -53,6 +53,9 @@ opens its card.
 - **blocked**: a red `!` in the top-right corner that bobs one pixel up and down (700ms); it never changes colour or blinks.
 - **done**: happy eyes and gold stars, as one still image (done can last for hours).
 - **idle**: asleep: shut eyes and a `Zz` in the top-right corner, as one still image (no animation).
+- A main agent gets no pet until it has worked (status working, needs-you or done: the person wrote to
+  it); until then the row shows a 24×24 speckled egg (`eggGrid`, one still image). A sub-agent (a
+  terminal with a `parent`) hatches at once.
 - A new agent draws its species at random, 1 in 18, repeats included (a full set takes about 62 agents). Its pet is kept in shared state `pets.cast` by terminal address and dropped when the
   terminal ends. Right after Herdr starts (no terminals known yet) nothing is dropped.
 - Clicking a row focuses its agent; clicking the pet opens the card (in the wide list; in the rail a

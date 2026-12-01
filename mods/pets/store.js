@@ -1,7 +1,7 @@
 // Sprite frames as SVG files under the app home, written once with herdr's writeTextFile and shown
 // with image(): two images per pet instead of hundreds of native blocks (which kept the window busy).
 // Pure: the file functions come in, so node tests use an in-memory stand-in.
-import { compose } from "./sprites.js";
+import { compose, eggGrid } from "./sprites.js";
 import { toRuns } from "./runs.js";
 
 export const SPRITE_DIR = "data/pets/sprites";
@@ -19,7 +19,11 @@ export function toSvg(grid, dy) {
 
 // "shadow": the pet's shape in one grey, the collection's mark for a species not met yet.
 const SHADOW = "#3a3f4f";
+// The egg an agent shows before its first prompt, as a pet for spriteKey; pose "egg" draws it.
+export const EGG = { species: "egg", rarity: "common", eyes: "dot", hat: null, shiny: false };
+
 function art(pet, pose, frame) {
+  if (pose === "egg") return { grid: eggGrid(), dy: 0 };
   if (pose !== "shadow") return compose(pet, pose, frame);
   const { grid } = compose(pet, "plain", 0);
   return { grid: grid.map((row) => row.map((c) => (c ? SHADOW : c))), dy: 0 };

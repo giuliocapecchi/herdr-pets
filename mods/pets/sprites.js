@@ -149,6 +149,22 @@ function raster(sp) {
   return (RASTER[sp.id] = { g, top });
 }
 
+// The egg an agent shows until its first prompt: cream, speckled, outlined in ink, shaded on the right.
+export function eggGrid() {
+  // An ellipse whose half-width narrows towards the top: an egg.
+  const inside = (x, y) => {
+    const dy = (y + 0.5 - 13) / 9.5, rx = 7.5 * (1 - 0.16 * Math.max(0, -dy));
+    return ((x + 0.5 - 12) / rx) ** 2 + dy ** 2 <= 1;
+  };
+  const SPOTS = [[9, 9], [10, 9], [14, 12], [15, 12], [15, 13], [8, 16], [9, 16], [13, 18], [14, 18]];
+  return Array.from({ length: 24 }, (_, y) => Array.from({ length: 24 }, (_, x) => {
+    if (!inside(x, y)) return [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => inside(x + dx, y + dy)) ? INK : null;
+    if (SPOTS.some(([sx, sy]) => sx === x && sy === y)) return "#8cc79a";
+    if (x === 9 && y >= 7 && y <= 9) return "#ffffff";
+    return x >= 15 || y >= 20 ? "#d9caa3" : "#f4ead2";
+  }));
+}
+
 // The pet in a pose (done and idle are one still frame), as a 24×24 grid of colours (null = transparent) and a vertical offset:
 // dy is -1 on the work pose's hop frame. frame is 0 or 1.
 export function compose(pet, pose, frame) {

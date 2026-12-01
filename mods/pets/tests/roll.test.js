@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rollPet, validPet, reconcile, dropPredicate, peakOf, SHINY_ODDS } from "../roll.js";
+import { rollPet, validPet, reconcile, dropPredicate, peakOf, SHINY_ODDS, worked, hatchedBy } from "../roll.js";
 import { SPECIES, RARITIES } from "../sprites.js";
 
 // Seeded PRNG so the statistical tests are stable.
@@ -140,4 +140,32 @@ test("dropPredicate: with no entry for this computer, local pets can still go", 
   const canDrop = dropPredicate([term("t1")], [{ name: "vps", layout: "loading" }]);
   assert.equal(canDrop("t2"), true);
   assert.equal(canDrop("vps/t2"), false);
+});
+
+test("a listed agent hatches only once it has worked: no pet before, a pet after", () => {
+  const rnd = mulberry32(20);
+  const fresh = reconcile({}, ["t1"], () => false, rnd, () => false);
+  assert.deepEqual(fresh.cast, {});
+  assert.equal(fresh.changed, false);
+  const hatched = reconcile(fresh.cast, ["t1"], () => false, rnd, (a) => a === "t1");
+  assert.ok(validPet(hatched.cast.t1));
+  assert.equal(hatched.changed, true);
+});
+
+test("a pet already out stays, whatever its agent's status now", () => {
+  const rnd = mulberry32(21), a = rollPet(rnd);
+  const r = reconcile({ t1: a }, ["t1"], () => false, rnd, () => false);
+  assert.equal(r.cast.t1, a);
+  assert.equal(r.changed, false);
+});
+
+test("worked: working, needs-you and done mean the agent got a prompt; idle doesn't", () => {
+  assert.deepEqual(["working", "blocked", "done", "idle"].map(worked), [true, true, true, false]);
+});
+
+test("hatchedBy: a main agent hatches once it has worked; a sub-agent at once, without an egg", () => {
+  const agents = [{ address: "t1", status: "idle" }, { address: "t2", status: "working" }, { address: "t3", status: "idle" }];
+  const terms = [{ address: "t1", parent: null }, { address: "t2" }, { address: "t3", parent: "t2" }];
+  const hatched = hatchedBy(agents, terms);
+  assert.deepEqual(["t1", "t2", "t3"].map(hatched), [false, true, true]);
 });
