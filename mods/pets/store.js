@@ -6,7 +6,7 @@ import { toRuns } from "./runs.js";
 
 export const SPRITE_DIR = "data/pets/sprites";
 // Bump when the art changes, so old files aren't shown for new looks.
-const ART_VERSION = 7;
+const ART_VERSION = 8;
 
 // width/height: GPUI rasterizes an SVG at its declared size, so 24 would blur the 136 px card pet.
 export function toSvg(grid, dy) {
@@ -15,6 +15,14 @@ export function toSvg(grid, dy) {
     return `<rect x="${x}" y="${y + dy}" width="${w}" height="1" ${fill}/>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="192" height="192" shape-rendering="crispEdges">${rects.join("")}</svg>`;
+}
+
+// "shadow": the pet's shape in one grey, the collection's mark for a species not met yet.
+const SHADOW = "#3a3f4f";
+function art(pet, pose, frame) {
+  if (pose !== "shadow") return compose(pet, pose, frame);
+  const { grid } = compose(pet, "plain", 0);
+  return { grid: grid.map((row) => row.map((c) => (c ? SHADOW : c))), dy: 0 };
 }
 
 export const spriteKey = (pet, pose, frame) =>
@@ -34,7 +42,7 @@ export function makeStore({ root, read, write }) {
         try {
           const old = await read(path);
           if (old === null) {
-            const { grid, dy } = compose(pet, pose, frame);
+            const { grid, dy } = art(pet, pose, frame);
             try {
               await write(path, toSvg(grid, dy), null);
             } catch (e) {

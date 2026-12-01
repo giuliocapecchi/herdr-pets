@@ -92,3 +92,18 @@ test("toSvg declares a large size, so a big card draws the pet sharp instead of 
   const svg = toSvg([["#ffffff"]], 0);
   assert.match(svg, /<svg[^>]* width="192" height="192"/);
 });
+
+test("the shadow pose is the pet's outline in one grey, for species not met yet", async () => {
+  const files = new Map();
+  const store = makeStore({ root: "/h", read: async (p) => files.get(p) ?? null, write: async (p, t) => { files.set(p, t); return null; } });
+  const p = { species: "dragon", rarity: "common", eyes: "dot", hat: null, shiny: false };
+  const rel = await store.ensure(p, "shadow", 0);
+  const fills = new Set([...files.get(`/h/${rel}`).matchAll(/fill="(#[0-9a-f]{6})"/gi)].map((m) => m[1]));
+  assert.deepEqual([...fills], ["#3a3f4f"]);
+  assert.match(rel, /-shadow-0\.svg$/);
+  // The bare shape: no sparkles, Zz or marks from a pose.
+  const painted = compose(p, "plain", 0).grid.flat().filter(Boolean).length;
+  const svg = files.get(`/h/${rel}`);
+  const area = [...svg.matchAll(/width="(\d+)" height="1"/g)].reduce((n, m) => n + Number(m[1]), 0);
+  assert.equal(area, painted);
+});

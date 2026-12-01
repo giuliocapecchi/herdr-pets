@@ -5,6 +5,9 @@ import { v_flex, h_flex } from "gpui-base";
 import { species, rarity, STATS } from "./sprites.js";
 import { peakOf } from "./roll.js";
 import { radar } from "./radar.js";
+import { rainbow, sheen } from "./holo.js";
+
+const CARD_W = 300, HERO_H = 176;
 
 // window here is the GPUI window global (paint_path), not herdr's window state.
 // The pentagon's box, and where its centre and outer ring sit in it.
@@ -42,22 +45,25 @@ export function petCard(t, props, cast, agents, sprite) {
   const address = props.petCard;
   const p = cast[address];
   if (!p || !species(p.species)) {
-    return v_flex().size_full().bg(t.popover).p(14).text_size(13)
+    return v_flex().size_full().bg(t.popover).rounded(14).border(1).border_color(t.border).p(14).text_size(13)
       .child(div().text_color(t.muted).child("This pet has left: its agent is gone."));
   }
   const sp = species(p.species), r = rarity(p.rarity), c = r.card;
   const status = agents.find((a) => a.address === address)?.status ?? "idle";
   const pill = (text, bg, fg) => div().px(10).py(3).rounded_full().bg(bg).text_color(fg).text_size(11).font_weight(800).child(text);
   const spark = (left, top, size, color) => div().absolute().left(left).top(top).size(size).bg(color);
-  const hero = div().relative().w_full().h(176).flex_none().overflow_hidden()
+  // Shiny: a holographic card, the rainbow and a sliding sheen behind the pet.
+  const hero = div().relative().w_full().h(HERO_H).flex_none().overflow_hidden()
     .child(layer(window.paint_path(RECT(), Background.linear_gradient(180, c.light, c.hero))))
-    .child(h_flex().size_full().justify_center().items_center()
+    .when(p.shiny, (el) => el.child(rainbow(0.3)).child(sheen(CARD_W, HERO_H)))
+    .child(h_flex().relative().size_full().justify_center().items_center()
       .child(sprite(p, status, 136) ?? div().text_color(c.label).child("…")))
     .child(div().absolute().top(12).left(12).child(pill("★".repeat(r.stars), r.color, c.bg)))
-    .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).child(pill("✦ shiny", "#ffffff", c.bg))))
+    .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).child(pill("✦ shiny", "#fff3c4", "#22163a"))))
     .when(r.stars >= 4, (el) => el
       .child(spark(240, 38, 6, c.hi)).child(spark(34, 118, 4, c.hi)).child(spark(58, 66, 4, r.color)));
-  return v_flex().size_full().bg(c.bg).border(2).border_color(r.color).rounded(14).overflow_hidden().text_color(c.ink)
+  const body = v_flex().relative().size_full().bg(c.bg).rounded(p.shiny ? 12 : 14).overflow_hidden().text_color(c.ink)
+    .when(!p.shiny, (el) => el.border(2).border_color(r.color))
     .child(hero)
     .child(h_flex().justify_between().items_center().px(16).pt(12)
       .child(div().text_size(22).font_weight(800).truncate().child(p.name))
@@ -65,4 +71,6 @@ export function petCard(t, props, cast, agents, sprite) {
         .text_color(c.hi).text_size(11).font_weight(700).child(sp.name)))
     .child(h_flex().justify_center().pt(4).child(stats(p, r)))
     .child(div().mx(12).mt_auto().mb(12).px(12).py(9).rounded(10).bg(c.web).text_size(12).italic().child(`“${sp.quip}”`));
+  // A shiny's frame is the rainbow itself, 2px around the card.
+  return p.shiny ? div().relative().size_full().rounded(14).overflow_hidden().p(2).child(rainbow()).child(body) : body;
 }
