@@ -62,8 +62,13 @@ function dialogue(p, r, c, line) {
       .loop("top", { from: 0, to: 3, period: 900, easing: "linear" }).child("▼")));
   return div().relative().mx(12).mt_auto().mb(12).pt(10)
     .child(v_flex().relative().bg(CREAM).p(3).child(inside).child(corners(c.bg)))
-    .child(div().absolute().top(1).left(12).min_w(74).px(10).py(2).rounded(2).bg(r.color).text_color(c.bg)
-      .font_family(MONO).text_size(10).font_weight(800).text_center().child(p.name.toUpperCase()));
+    .child(div().absolute().top(1).left(12).min_w(74).px(10).py(2).bg(r.color).text_color(c.bg)
+      .font_family(MONO).text_size(10).font_weight(800).text_center().child(p.name.toUpperCase())
+      // Its corners stepped too: the card behind at the top, the box's inside at the bottom.
+      .child(div().absolute().top(0).left(0).size_full().children([
+        div().absolute().left(0).top(0).size(3).bg(c.bg), div().absolute().right(0).top(0).size(3).bg(c.bg),
+        div().absolute().left(0).bottom(0).size(3).bg(c.deep), div().absolute().right(0).bottom(0).size(3).bg(c.deep),
+      ])));
 }
 
 // sprite(p, status, size): the pet's animated frames, or null while they're being written.
