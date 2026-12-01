@@ -28,7 +28,7 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
 
 - **Agents:** 18 species, as in `/buddy`: duck, goose, blob, cat, dragon, octopus, owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom and chonk. A new agent gets a species no other live agent has, until all 18 are out.
   - **Working:** it hops and sweats.
-  - **Needs you:** a `!` blinks over its head.
+  - **Needs you:** a red `!` over its head.
   - **Done:** happy eyes and gold stars.
   - **Idle:** it falls asleep, `Zz`.
 - **Card:** click a pet to see its name, rarity, eyes, hat, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) and a line of its own ("I've already dug three tunnels through your monorepo").
