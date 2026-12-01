@@ -81,10 +81,6 @@ rm -f "$H/layouts/pets.json" "$H/layouts/pets.svg"
 
 This keeps your collection (`data/pets/collection.json`); `rm -rf "$H/data/pets"` deletes it too.
 
-## Editing the art
-
-Species are shapes on a 24×24 grid in `mods/pets/sprites.js`. After a change, run `node --test mods/pets/tests/*.test.js`, then `node tools/render-docs.mjs` for these pictures (GIFs need ImageMagick), and bump `ART_VERSION` in `mods/pets/store.js`.
-
 ## Credits
 
 - The species and stats follow Claude Code's `/buddy`; the odds are kinder. The pixel art is original.
