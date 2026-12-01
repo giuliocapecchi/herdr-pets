@@ -1,12 +1,12 @@
 // Renders the README art from the real sprite code: node tools/render-docs.mjs
-// Still pictures are SVG; the ones with working or needs-you pets are GIFs, which need ImageMagick's `convert`.
+// The pictures are GIFs, which need ImageMagick's `convert`. docs/cards.gif, docs/collection.png and
+// preview.png are screenshots of the app, not made here.
 import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SPECIES, RARITIES, HATS, EYES, compose } from "../mods/pets/sprites.js";
+import { SPECIES, HATS, EYES, compose, eggGrid } from "../mods/pets/sprites.js";
 import { toRuns } from "../mods/pets/runs.js";
-import { SHINY_ODDS } from "../mods/pets/roll.js";
 
 const BG = "#161a23", INK = "#c9d1e0", DIM = "#8a93a6";
 // Same rhythm as sprite-view.js: each moving pose shows each of its two frames for half its period.
@@ -44,6 +44,23 @@ function gif(name, draw) {
 }
 function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 
+// A GIF from a list of [svg, ms] frames, looping.
+function sequence(name, frames) {
+  const dir = mkdtempSync(join(tmpdir(), "pets-gif-")), args = ["-dispose", "background"];
+  frames.forEach(([body, ms], i) => {
+    const file = join(dir, `${i}.svg`);
+    writeFileSync(file, body);
+    args.push("-delay", String(ms / 10), "-density", "192", "-background", "none", file);
+  });
+  try {
+    execFileSync("convert", [...args, "-loop", "0", "-layers", "Optimize", `docs/${name}.gif`]);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+}
+const gridRects = (grid, x, y, s) => toRuns(grid).map(({ x: rx, y: ry, w, c }) =>
+  `<rect x="${x + rx * s}" y="${y + ry * s}" width="${w * s}" height="${s}" fill="${c.slice(0, 7)}"/>`).join("");
+
 // Cover: all 18 species, a mix of rarities, hats and poses.
 {
   const poses = ["work", "idle", "done", "blocked", "work", "idle"], hats = [null, "crown", "tophat", "propeller", "halo", "wizard", "beanie", "tinyduck"];
@@ -56,18 +73,6 @@ function gcd(a, b) { return b ? gcd(b, a % b) : a; }
     b += label(sp.name, x + 60, y + 112, INK);
   });
   return svg(20 * 2 + 6 * cell, 16 + 3 * 132, b); });
-}
-// Rarities: one species through the five grades, plus a shiny.
-{
-  const hat = { common: null, uncommon: "beanie", rare: "tophat", epic: "wizard", legendary: "crown" };
-  let b = "", cell = 120;
-  [...RARITIES.map((r) => [r, false]), [RARITIES[4], true]].forEach(([r, shiny], i) => {
-    const x = 20 + i * cell;
-    b += rects({ ...base, species: "capybara", rarity: r.id, hat: hat[r.id], shiny }, "idle", x + 12, 16, 4);
-    b += label(`${r.name}${shiny ? " shiny" : ""}`, x + 60, 128, r.color);
-    b += label(shiny ? `${SHINY_ODDS * 100}% of any` : `${r.weight}%`, x + 60, 146);
-  });
-  writeFileSync("docs/rarities.svg", svg(40 + 6 * cell, 160, b));
 }
 // Poses: what each agent status looks like.
 {
@@ -110,4 +115,12 @@ function gcd(a, b) { return b ? gcd(b, a % b) : a; }
     return svg(16 + cast.length * 80, 80, b);
   });
 }
-console.log("wrote docs/rarities.svg and docs/*.gif");
+// Hatching: the egg sits, wobbles, cracks, bursts, and the pet is out (as in hatch.js).
+{
+  const S = 6, W = 220, H = 180, x = (W - 24 * S) / 2, y = 12;
+  const frame = (body) => svg(W, H, body);
+  const egg = (stage, dx = 0) => frame(gridRects(eggGrid(stage), x + dx * S, y, S));
+  const pet = frame(rects({ species: "dragon", rarity: "rare", eyes: "star", hat: "propeller", shiny: false }, "done", x, y, S));
+  sequence("hatch", [[egg("whole"), 900], ...[-1, 1, -1, 1, -1, 1].map((d) => [egg("whole", d), 100]), [egg("crack"), 600], [egg("burst"), 500], [pet, 1800]]);
+}
+console.log("wrote docs/*.gif");
