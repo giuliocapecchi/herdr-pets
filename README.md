@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/header.svg" alt="A duck, a cat, a dragon, an axolotl, a ghost, a capybara, a robot and an octopus as pixel pets" width="656">
+  <img src="docs/header.gif" alt="A duck, a cat, a dragon, an axolotl, a ghost, a capybara, a robot and an octopus as pixel pets" width="656">
 </p>
 
 <h1 align="center">Herdr Pets</h1>
@@ -36,7 +36,7 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
 - **Rows:** each row shows the tab's name, the pet's stars from Rare up, how long ago the status changed and Herdr's status mark. In the narrow sidebar, only the pet.
 - **Kept:** a pet belongs to its agent's terminal and stays while that terminal lives, across Herdr restarts. Sub-agents with a pane get one too, with their own card.
 
-<p align="center"><img src="docs/poses.svg" alt="A rare dragon in four poses: working, needs you, done, idle asleep" width="560"></p>
+<p align="center"><img src="docs/poses.gif" alt="A rare dragon in four poses: working, needs you, done, idle asleep" width="560"></p>
 
 ## Rarities
 
@@ -58,17 +58,17 @@ On top of the grade, every pet has a **1% chance** of being shiny: its colours s
 
 ## The bestiary
 
-<p align="center"><img src="docs/bestiary.svg" alt="All 18 species in pixel art, with a mix of rarities, hats and poses" width="740"></p>
+<p align="center"><img src="docs/bestiary.gif" alt="All 18 species in pixel art, with a mix of rarities, hats and poses" width="740"></p>
 
 ### Hats
 
 Every pet from Uncommon up wears one of seven.
 
-<p align="center"><img src="docs/hats.svg" alt="A cat wearing each hat: crown, top hat, propeller, halo, wizard, beanie and tiny duck" width="790"></p>
+<p align="center"><img src="docs/hats.gif" alt="A cat wearing each hat: crown, top hat, propeller, halo, wizard, beanie and tiny duck" width="790"></p>
 
 ### Eyes
 
-<p align="center"><img src="docs/eyes.svg" alt="A blob with each eye style: dot, star, cross, ring, swirl and round" width="680"></p>
+<p align="center"><img src="docs/eyes.gif" alt="A blob with each eye style: dot, star, cross, ring, swirl and round" width="680"></p>
 
 Idle pets close them and sleep, whatever their style.
 
@@ -126,7 +126,7 @@ Species are shapes on a 24x24 grid in `mods/pets/sprites.js`, outlined and shade
 
 ```sh
 node --test mods/pets/tests/*.test.js   # sprites, rolls and the sprite cache
-node tools/render-docs.mjs              # the images in this README
+node tools/render-docs.mjs              # the images in this README (GIFs need ImageMagick)
 ```
 
 Bump `ART_VERSION` in `mods/pets/store.js` so Herdr draws the new looks instead of the cached ones.
