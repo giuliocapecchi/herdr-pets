@@ -63,15 +63,15 @@ export const SPECIES = [
 // card: the pet card's colours, dark and tinted by the rarity (its own palette, whatever the theme).
 export const RARITIES = [
   { id: "common", name: "Common", color: "#9aa3b4", stars: 1, weight: 50, floor: 5, outline: "#1b1d2a",
-    card: { bg: "#1f222c", hero: "#2a2e3a", light: "#3a3f4d", web: "#2a2e3a", grid: "#3d4252", ink: "#e8eaf2", label: "#a9b1c2", hi: "#e8eaf2" } },
+    card: { bg: "#1f222c", deep: "#15171e", hero: "#2a2e3a", light: "#3a3f4d", web: "#2a2e3a", grid: "#3d4252", ink: "#e8eaf2", label: "#a9b1c2", hi: "#e8eaf2" } },
   { id: "uncommon", name: "Uncommon", color: "#5fbf70", stars: 2, weight: 27, floor: 15, outline: "#1b1d2a",
-    card: { bg: "#14251a", hero: "#1b3322", light: "#2f6b3b", web: "#1f3a27", grid: "#2f5238", ink: "#ecfbef", label: "#a8d4b0", hi: "#b9f5c4" } },
+    card: { bg: "#14251a", deep: "#0c170f", hero: "#1b3322", light: "#2f6b3b", web: "#1f3a27", grid: "#2f5238", ink: "#ecfbef", label: "#a8d4b0", hi: "#b9f5c4" } },
   { id: "rare", name: "Rare", color: "#5f9bff", stars: 3, weight: 14, floor: 25, outline: "#1a4aa8",
-    card: { bg: "#141d33", hero: "#1a2a4d", light: "#2f5299", web: "#1f3058", grid: "#2c4170", ink: "#eef3ff", label: "#a9c2ef", hi: "#c4d9ff" } },
+    card: { bg: "#141d33", deep: "#0b1224", hero: "#1a2a4d", light: "#2f5299", web: "#1f3058", grid: "#2c4170", ink: "#eef3ff", label: "#a9c2ef", hi: "#c4d9ff" } },
   { id: "epic", name: "Epic", color: "#b47bf0", stars: 4, weight: 6, floor: 35, outline: "#5a2196", aura: "#a05ae673",
-    card: { bg: "#22163a", hero: "#301f52", light: "#6a43a3", web: "#36245c", grid: "#4a3473", ink: "#f6efff", label: "#cdb3ee", hi: "#e5d0ff" } },
+    card: { bg: "#22163a", deep: "#160d27", hero: "#301f52", light: "#6a43a3", web: "#36245c", grid: "#4a3473", ink: "#f6efff", label: "#cdb3ee", hi: "#e5d0ff" } },
   { id: "legendary", name: "Legendary", color: "#f0b43a", stars: 5, weight: 3, floor: 50, outline: "#7a4f00", aura: "#ffc4288c", sparkle: "#ffe27a",
-    card: { bg: "#2a1d07", hero: "#3d2a08", light: "#8a6214", web: "#3a2a0c", grid: "#5c441a", ink: "#fff4dc", label: "#d9c29a", hi: "#ffe27a" } },
+    card: { bg: "#2a1d07", deep: "#160f03", hero: "#3d2a08", light: "#8a6214", web: "#3a2a0c", grid: "#5c441a", ink: "#fff4dc", label: "#d9c29a", hi: "#ffe27a" } },
 ];
 const RAR = Object.fromEntries(RARITIES.map((r) => [r.id, r]));
 const SP = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
