@@ -5,7 +5,7 @@ import { div, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { SPECIES, RARITIES, rarity } from "./sprites.js";
 import { bySpecies, summary, better } from "./collection.js";
-import { rainbow, sheen, rounded } from "./holo.js";
+import { rainbow, rounded, heroFx } from "./holo.js";
 
 // The panel is 299 wide inside its left border; its hero meets the page's 15px inner corner.
 const PANEL_W = 300, HERO_W = 299, HERO_H = 170, TILE_W = 96, TILE_H = 116, COLS = 6;
@@ -84,7 +84,7 @@ function panel(s, sp, state, sprite, pick, live) {
   const p = s.met[index], r = rarity(p.rarity), c = r.card;
   const hero = div().relative().h(HERO_H).w_full().flex_none().overflow_hidden().border_b(2).border_color(r.color)
     .child(div().absolute().top(0).left(0).size_full().child(window.paint_path(rounded(0, HERO_W, HERO_H, [0, 15, 0, 0]), Background.linear_gradient(180, c.light, c.hero)).size_full()))
-    .when(p.shiny, (el) => el.child(rainbow(HERO_W, HERO_H, [0, 15, 0, 0], 0.3)).child(sheen(HERO_W, HERO_H, 15)))
+    .children(heroFx(p, r, HERO_W, HERO_H, [0, 15, 0, 0]))
     .child(h_flex().relative().size_full().justify_center().items_center().child(sprite(p, "done", 128) ?? div()))
     .child(div().absolute().top(12).left(12).px(10).py(3).rounded_full().bg(r.color).text_color(c.bg).text_size(12).font_weight(800).child("★".repeat(r.stars)))
     .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).px(10).py(3).rounded_full().bg("#fff3c4").text_color("#22163a").text_size(11).font_weight(800).child("✦ shiny")));
