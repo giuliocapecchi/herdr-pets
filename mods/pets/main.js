@@ -4,18 +4,21 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, notify, machines, appHome, readTextFile, writeTextFile, checking } from "herdr";
+import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, notify, machines, appHome, readTextFile, writeTextFile, checking, nextCommand } from "herdr";
 import { reconcile, dropPredicate } from "./roll.js";
 import { petImage, poseOf, framesOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR } from "./store.js";
 import { rarity } from "./sprites.js";
 import { petCard } from "./card.js";
+import { collectionPage } from "./collection-view.js";
+import { parseCollection, saveNew, entryId, COLLECTION_PATH } from "./collection.js";
 
 const CAST_KEY = "pets.cast";
 const ROW_SPRITE = 32;
 const RAIL_SPRITE = 24;
 const SUB_SPRITE = 18;
 const RETRY_MS = 60000;
+const DEX_RELOAD_MS = 10000;
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -104,7 +107,16 @@ export default class Pets extends View {
     // The card retries frames that failed to write on the same 30 s redraw as the list.
     if (props()?.petCard) { cx.timer.every(30000, (cx) => cx.notify()); return; }
     if (props()?.sortMenu) return;
+    if (props()?.collection) {
+      this.dex = { species: null, index: 0 };
+      this.loadCollection(cx);
+      cx.timer.every(DEX_RELOAD_MS, (cx) => this.loadCollection(cx));
+      return;
+    }
     this.folded = new Set();
+    this.recorded = new Set();
+    // "pets.collection" from the command palette (mod.json) opens the collection.
+    cx.spawn(async () => { for (;;) { if ((await nextCommand()) === "collection") this.openCollection(); } });
     // Each agent's last state and when it changed (ms), kept across restarts.
     try { this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}"); } catch { this.changed = {}; }
     if (!this.changed || typeof this.changed !== "object" || Array.isArray(this.changed)) this.changed = {};
@@ -175,7 +187,10 @@ export default class Pets extends View {
 
   // The pet's two frames for a status, or null until both files exist (then a redraw shows them).
   sprite(p, status, size) {
-    const pose = poseOf(status);
+    return this.spriteAt(p, poseOf(status), size);
+  }
+
+  spriteAt(p, pose, size) {
     const nums = framesOf(pose);
     const frames = nums.map((f) => `${SPRITE_DIR}/${spriteKey(p, pose, f)}.svg`);
     if (frames.every((f) => this.ready.has(f))) return petImage(frames, pose, size);
@@ -213,8 +228,55 @@ export default class Pets extends View {
     });
   }
 
+  // Every pet met goes into the collection file, once; a pet already saved isn't written again.
+  record(list, cx) {
+    if (checking() || this.saving) return;
+    const items = list.filter((a) => this.cast[a.address])
+      .map((a) => ({ address: a.address, pet: this.cast[a.address], agent: a.program?.name ?? "", place: a.space_name ?? "" }))
+      .filter((it) => !this.recorded.has(entryId(it.address, it.pet)));
+    if (!items.length) return;
+    this.saving = true;
+    cx.spawn(async () => {
+      try {
+        await saveNew(readTextFile, writeTextFile, items, Date.now(), `${appHome()}/${COLLECTION_PATH}`);
+        for (const it of items) this.recorded.add(entryId(it.address, it.pet));
+      } catch (e) {
+        const why = e?.message ?? String(e);
+        console.error(`pets: ${why}`);
+        if (!globalThis.__petsDexToasted) {
+          globalThis.__petsDexToasted = true;
+          notify({ title: "Pets", body: `New pets aren't being added to the collection: ${why}`, level: "error" });
+        }
+        // Mark them anyway, so a broken file doesn't mean a write on every redraw; the next start tries again.
+        for (const it of items) this.recorded.add(entryId(it.address, it.pet));
+      } finally {
+        this.saving = false;
+      }
+    });
+  }
+
+  loadCollection(cx) {
+    cx.spawn(async (cx) => {
+      try {
+        this.col = parseCollection(await readTextFile(`${appHome()}/${COLLECTION_PATH}`));
+        this.colError = null;
+      } catch (e) {
+        this.colError = e?.message ?? String(e);
+        console.error(`pets: ${this.colError}`);
+      }
+      cx.notify();
+    });
+  }
+
+  openCollection() {
+    // Every shown copy hears the palette command: only the first opens the page.
+    if (Date.now() - (globalThis.__petsDexAt ?? 0) < 1500) return;
+    globalThis.__petsDexAt = Date.now();
+    openOverlay({ mod: "pets", kind: "dialog", width: 980, height: 640, frame: "none", props: { collection: true } });
+  }
+
   openCard(address) {
-    openOverlay({ mod: "pets", kind: "popup", width: 300, height: 480, props: { petCard: address } });
+    openOverlay({ mod: "pets", kind: "popup", width: 300, height: 480, frame: "none", props: { petCard: address } });
   }
 
   peek(addr) {
@@ -278,6 +340,15 @@ export default class Pets extends View {
   render(cx) {
     const t = theme();
     if (props()?.sortMenu) return this.sortMenu(t);
+    if (props()?.collection) {
+      const cast = shared(CAST_KEY) ?? {};
+      const live = new Set(agents().filter((a) => cast[a.address]).map((a) => entryId(a.address, cast[a.address])));
+      const page = collectionPage({ col: this.col, error: this.colError, state: this.dex, live,
+        sprite: (p, pose, size) => this.spriteAt(p, pose, size),
+        pick: (species, index) => { this.dex = { species, index }; } });
+      this.writeWanted(cx);
+      return page;
+    }
     if (props()?.petCard) {
       const card = petCard(t, props(), shared(CAST_KEY) ?? {}, agents(), (p, status, size) => this.sprite(p, status, size));
       this.writeWanted(cx);
@@ -289,6 +360,7 @@ export default class Pets extends View {
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     const all = terminals();
     this.cast = this.castFor(list, all);
+    this.record(list, cx);
     const shown = focused()?.agent;
     const now = Date.now();
     this.track(list, now);
@@ -510,7 +582,16 @@ export default class Pets extends View {
             .items_center()
             .justify_between()
             .child(div().text_size(11.5).font_medium().text_color(t.dim).child("Agents"))
-            .child(
+            .child(h_flex().gap(10).items_center()
+              .child(div()
+                .id("ag-dex")
+                .text_size(12)
+                .text_color(t.dim)
+                .hover((s) => s.text_color(t.foreground))
+                .on_click(() => this.openCollection())
+                .tooltip("Pet collection")
+                .child("✦"))
+              .child(
               div()
                 .id("ag-sort")
                 .text_size(11)
@@ -519,7 +600,7 @@ export default class Pets extends View {
                 .on_click(() => openOverlay({ mod: "pets", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }))
                 .tooltip(`Sort agents: ${sort.label}`)
                 .child(svg(`mods/workspace-chrome/${sort.icon}.svg`).size(14)),
-            ),
+            )),
         ),
       )
       .when(list.length === 0 && !collapsed, (el) =>

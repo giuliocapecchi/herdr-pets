@@ -21,6 +21,20 @@ opens its card.
   stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon painted with `window.paint_path`
   (outer ring, a ring at half, the pet's shape filled in the rarity's colour), each name at its corner
   and only the best one with its number; and the species' one-liner in a box at the bottom.
+- **Shiny card**: the frame is a 2px rainbow (five two-colour gradient bands, GPUI gradients having two
+  stops), and behind the pet the rainbow at 30% plus a layer of diagonal light (`Background.pattern_slash`)
+  sliding left and right with `.loop("left")`; the pet and the pills stay on top.
+- **Collection** (980×640 dialog, frameless; `✦` in the list header and the palette entry `pets.collection`
+  in `mod.json`): the 18 species in a 6×3 grid of 96px tiles. A met species wears its best pet's rarity
+  palette (rarity, then shiny, then stat total), shiny ones in a rainbow frame, with `★…  ×N`; one not
+  met is a dashed tile with the species' shape in one grey and `???`. On top: pets met, shinies, since
+  when, `N / 18 species` and a bar of found species by their best grade. On the right (300px): the
+  chosen pet in its palette (sheen if shiny), and everyone met of the species, newest first, each
+  clickable, with agent, space, date and `● with you` or `gone`.
+- **Collection file** `data/pets/collection.json` (`{v:1, pets:[…]}`): the list copy appends every pet of
+  a listed agent once (keyed by terminal, species, name and stats), reading and writing against what it
+  read (`writeTextFile` with `expected`), again if another copy wrote first. A file that isn't a
+  collection is reported (log + one notice) and never overwritten.
 - **Sprites**: 24×24 pixel art drawn from shapes per species (duck, goose, blob, cat, dragon, octopus,
   owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom, chonk), with an
   automatic outline and shading. Rare and up tint the outline (`#1a4aa8`, `#5a2196`, `#7a4f00`); Epic and
