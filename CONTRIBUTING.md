@@ -35,7 +35,7 @@ Herdr shows the change as soon as `install.sh` has run. `herdr-app shot` saves a
 
 ## README pictures
 
-`node tools/render-docs.mjs` redraws the GIFs in `docs/` from the real sprite code; it needs ImageMagick. `docs/cards.gif`, `docs/collection.png` and `preview.png` are screenshots of the app: retake them when the card or the collection changes, and blur any tab name that isn't yours to share.
+`node tools/render-docs.mjs` redraws the GIFs in `docs/` from the real sprite code; it needs ImageMagick. `docs/cards.gif` and `docs/collection.png` are screenshots of the app: retake them when the card or the collection changes. `preview.png` (1600×1000, the herdr.dev gallery card) puts the title, a row of pets, an agents-list screenshot and `docs/collection.png` together; redo it when they change. Use example tab names in any screenshot, never real ones.
 
 ## Rules of the mod
 

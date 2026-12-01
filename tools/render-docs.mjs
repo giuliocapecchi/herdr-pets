@@ -1,6 +1,6 @@
 // Renders the README art from the real sprite code: node tools/render-docs.mjs
-// The pictures are GIFs, which need ImageMagick's `convert`. docs/cards.gif, docs/collection.png and
-// preview.png are screenshots of the app, not made here.
+// The pictures are GIFs, which need ImageMagick's `convert`. docs/cards.gif and docs/collection.png are
+// screenshots of the app, and preview.png is composed by hand; neither is made here.
 import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -104,16 +104,6 @@ const gridRects = (grid, x, y, s) => toRuns(grid).map(({ x: rx, y: ry, w, c }) =
     b += label(`${e.glyph} ${e.name}`, x + 55, 128, INK);
   });
   return svg(40 + 6 * cell, 144, b); });
-}
-// Header strip: a row of pets, no frame, for the top of the README.
-{
-  const cast = [["duck", "common", null, "work"], ["cat", "uncommon", "beanie", "idle"], ["dragon", "legendary", "crown", "done"], ["axolotl", "rare", "propeller", "work"],
-    ["ghost", "epic", "halo", "blocked"], ["capybara", "uncommon", "tophat", "idle"], ["robot", "rare", "wizard", "work"], ["octopus", "legendary", "tinyduck", "done"]];
-  gif("header", () => {
-    let b = "";
-    cast.forEach(([species, rarity, hat, pose], i) => { b += rects({ species, rarity, hat, eyes: "dot", shiny: false }, pose, 8 + i * 80, 4, 3); });
-    return svg(16 + cast.length * 80, 80, b);
-  });
 }
 // Hatching: the egg sits, wobbles, cracks, bursts, and the pet is out (as in hatch.js).
 {

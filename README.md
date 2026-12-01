@@ -1,11 +1,5 @@
 <p align="center">
-  <img src="docs/header.gif" alt="A duck, a cat, a dragon, an axolotl, a ghost, a capybara, a robot and an octopus as pixel pets" width="656">
-</p>
-
-<h1 align="center">Herdr Pets</h1>
-
-<p align="center">
-  A pixel pet for every agent in the <a href="https://herdr.dev">Herdr</a> desktop app.
+  <img src="preview.png" alt="Herdr Pets, a pixel pet for every agent: a row of pets above the Herdr agents list, with a pet on every row, and the collection with a Legendary dragon" width="900">
 </p>
 
 <p align="center">
@@ -13,9 +7,29 @@
   <img src="https://img.shields.io/badge/license-MIT-a8875a" alt="MIT license">
 </p>
 
-Claude Code once gave you a `/buddy`: a little companion with a species, a rarity and stats. Herdr Pets brings it back, one per agent.
+<p align="center">
+  Claude Code's <code>/buddy</code>, back as a pixel pet for every agent in the <a href="https://herdr.dev">Herdr</a> desktop app.
+</p>
 
-<p align="center"><img src="preview.png" alt="The Herdr agents list with a pet on every row, next to the card of a Legendary goose called Biscuit" width="900"></p>
+## Install
+
+Made for Herdr 0.1.18. Tested on Linux; macOS should work but is untested.
+
+Find it in the [Herdr gallery](https://herdr.dev/gallery/) and copy its prompt, or tell your agent in Herdr:
+
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/giuliocapecchi/herdr-pets/tree/main
+```
+
+Or by hand:
+
+```sh
+git clone https://github.com/giuliocapecchi/herdr-pets && herdr-pets/install.sh
+```
+
+Then press `ctrl-shift-l` until you reach Pets.
+
+To remove it, run `herdr-pets/install.sh --uninstall`. Your collection stays; `--purge` deletes it too.
 
 ## Pets
 
@@ -57,24 +71,6 @@ From Uncommon up, pets wear one of seven hats, and every pet has one of six eye 
 
 <p align="center"><img src="docs/hats.gif" alt="A cat wearing each hat: crown, top hat, propeller, halo, wizard, beanie and tiny duck" width="790"></p>
 <p align="center"><img src="docs/eyes.gif" alt="A blob with each eye style: dot, star, cross, ring, swirl and round" width="680"></p>
-
-## Install
-
-Made for Herdr 0.1.18. Tested on Linux; macOS should work but is untested.
-
-Ask the agent in Herdr:
-
-> add herdr.dev/layouts/giuliocapecchi/herdr-pets
-
-Or by hand:
-
-```sh
-git clone https://github.com/giuliocapecchi/herdr-pets && herdr-pets/install.sh
-```
-
-Then press `ctrl-shift-l` until you reach Pets.
-
-To remove it, run `herdr-pets/install.sh --uninstall`. Your collection stays; `--purge` deletes it too.
 
 ## Credits
 

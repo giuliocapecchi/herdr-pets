@@ -1,9 +1,7 @@
 # Herdr Pets
 
-Every agent in the sidebar draws a pixel-art pet when it starts, with a rarity in the style of Claude
-Code's old `/buddy`, with kinder odds: Common 50%, Uncommon 27%, Rare 14%, Epic 6%, Legendary 3%, and a 2%
-shiny on any grade. The pet acts out its agent's status and keeps its looks until the agent ends. Clicking a pet
-opens its card.
+Every agent in the sidebar gets a pixel-art pet that acts out what it's doing. 18 species, five rarities,
+like Claude Code's old `/buddy`. Click a pet for its card.
 
 ![Herdr Pets](preview.png)
 
@@ -61,6 +59,7 @@ opens its card.
 
 ## How it behaves
 
+- **Rarity**: Common 50%, Uncommon 27%, Rare 14%, Epic 6%, Legendary 3%, and a 2% shiny on any grade.
 - **working**: the pet hops one pixel every 800ms, with a sweat drop on the up frame and motion lines on
   the down frame.
 - **blocked**: a red `!` in the top-right corner that bobs one pixel up and down (700ms); it never changes colour or blinks.
