@@ -2,7 +2,7 @@
 // behind the pet) and a sheen of diagonal light that slides across. `window` is the GPUI window
 // global (paint_path). Painted paths aren't clipped by a parent's rounded corners, so every layer
 // that reaches a corner is drawn with that corner's radius itself.
-import { div, PathBuilder, Background } from "gpui-kit";
+import { div, svg, PathBuilder, Background } from "gpui-kit";
 
 export const RAINBOW = ["#ff6b9d", "#ffd36b", "#7dffb0", "#6bd5ff", "#b98bff", "#ff6b9d"];
 const SHEEN_SLIDE = 160;
@@ -42,6 +42,14 @@ export function sheen(width, height, inset = 0, { color = "#ffffff", stripe = 6,
   return div().absolute().top(inset).left(-SHEEN_SLIDE).w(width + SHEEN_SLIDE).h(height - inset)
     .loop("left", { from: -SHEEN_SLIDE, to: 0, period, easing: "ease-in-out" })
     .child(layer(window.paint_path(rounded(0, width + SHEEN_SLIDE, height - inset), Background.pattern_slash(color, stripe, gap).opacity(opacity))));
+}
+
+// The round × that closes a card or the collection, on a dark disc so it reads on any hero.
+export function closeButton(id, onClose, color = "#e8eaf2") {
+  return div().id(id).absolute().top(10).right(10).size(28).rounded_full().bg("#0f1117").opacity(0.8)
+    .flex().items_center().justify_center().cursor_pointer().hover((el) => el.opacity(1)).tooltip("Close")
+    .on_click((_e, cx) => { cx.stop_propagation(); onClose(); })
+    .child(svg("mods/workspace-chrome/x.svg").size(14).text_color(color));
 }
 
 // Where the effects sit, as shares of the hero.

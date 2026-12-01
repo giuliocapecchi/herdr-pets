@@ -397,7 +397,7 @@ export default class Pets extends View {
       const live = new Set(agents().filter((a) => validPet(cast[a.address])).map((a) => entryId(a.address, cast[a.address])));
       const page = collectionPage({ col: this.col, error: this.colError, state: this.dex, live,
         sprite: (p, pose, size) => this.spriteAt(p, pose, size),
-        pick: (species, id) => { this.dex = { species, id }; } });
+        pick: (species, id) => { this.dex = { species, id }; }, close: () => closeOverlay(props().overlay) });
       this.writeWanted(cx);
       return page;
     }

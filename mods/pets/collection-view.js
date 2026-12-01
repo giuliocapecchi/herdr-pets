@@ -5,7 +5,7 @@ import { div, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { SPECIES, RARITIES, rarity } from "./sprites.js";
 import { bySpecies, summary, better } from "./collection.js";
-import { rainbow, rounded, heroFx } from "./holo.js";
+import { rainbow, rounded, heroFx, closeButton } from "./holo.js";
 
 // The panel is 299 wide inside its left border; its hero meets the page's 15px inner corner.
 const PANEL_W = 300, HERO_W = 299, HERO_H = 170, TILE_W = 96, TILE_H = 116, COLS = 6;
@@ -16,7 +16,7 @@ const stars = (e) => "★".repeat(rarity(e.rarity).stars) + (e.shiny ? "  ✦ sh
 // state: { species, id } chosen (id: the encounter, null for the best); sprite(pet, pose, size) →
 // element or null; pick(species, id);
 // live: ids of pets whose agent is still running; error: why the file couldn't be read, if so.
-export function collectionPage({ col, error, state, sprite, pick, live }) {
+export function collectionPage({ col, error, state, sprite, pick, live, close }) {
   if (error) {
     return v_flex().size_full().bg(BG).border(1).border_color(LINE).rounded(16).p(24).gap(8).text_color(INK)
       .child(div().text_size(20).font_weight(800).child("Collection"))
@@ -66,9 +66,10 @@ export function collectionPage({ col, error, state, sprite, pick, live }) {
     .child(v_flex().gap(10).children(rows))
     .child(div().mt_auto().text_size(11).text_color(DIM).child("Each tile wears the colours of the best pet met of its species. Pick one, then anyone met of it."));
 
-  return h_flex().size_full().bg(BG).border(1).border_color(LINE).rounded(16).overflow_hidden()
+  return h_flex().relative().size_full().bg(BG).border(1).border_color(LINE).rounded(16).overflow_hidden()
     .child(left)
-    .child(panel(species.get(chosen), SPECIES.find((s) => s.id === chosen), state, sprite, pick, live));
+    .child(panel(species.get(chosen), SPECIES.find((s) => s.id === chosen), state, sprite, pick, live))
+    .child(closeButton("dex-close", close));
 }
 
 function panel(s, sp, state, sprite, pick, live) {
@@ -90,7 +91,7 @@ function panel(s, sp, state, sprite, pick, live) {
     .children(heroFx(p, r, HERO_W, HERO_H, [0, 15, 0, 0]))
     .child(h_flex().relative().size_full().justify_center().items_center().child(sprite(p, "done", 128) ?? div()))
     .child(div().absolute().top(12).left(12).px(10).py(3).rounded_full().bg(r.color).text_color(c.bg).text_size(12).font_weight(800).child("★".repeat(r.stars)))
-    .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).px(10).py(3).rounded_full().bg("#fff3c4").text_color("#22163a").text_size(11).font_weight(800).child("✦ shiny")));
+    .when(p.shiny, (el) => el.child(div().absolute().top(12).right(46).px(10).py(3).rounded_full().bg("#fff3c4").text_color("#22163a").text_size(11).font_weight(800).child("✦ shiny")));
   const row = (e, k) => {
     const er = rarity(e.rarity), here = live.has(e.id);
     return h_flex().id(`met-${e.id}`).gap(10).items_center().px(10).py(8).rounded(10).bg(c.web).cursor_pointer()
