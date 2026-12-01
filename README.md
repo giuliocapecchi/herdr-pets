@@ -32,9 +32,9 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
   - **Done:** happy eyes and gold stars, until you look.
   - **Idle:** it falls asleep, `Zz`.
 - **Card:** click a pet to see its name, rarity, eyes, hat, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) and a line of its own ("I've already dug three tunnels through your monorepo").
-- **Looks:** six eye styles and seven hats (crown, top hat, propeller, halo, wizard, beanie, tiny duck). Common pets go bareheaded.
+- **Looks:** six eye styles and seven hats. Common pets go bareheaded.
 - **Rows:** each row shows the tab's name, the pet's stars from Rare up, how long ago the status changed and Herdr's status mark. In the narrow sidebar, only the pet.
-- **Kept:** a pet stays with its agent until the agent ends, across Herdr restarts. Sub-agents with a pane get one too.
+- **Kept:** a pet belongs to its agent's terminal and stays while that terminal lives, across Herdr restarts. Sub-agents with a pane get one too, with their own card.
 
 <p align="center"><img src="docs/poses.svg" alt="A rare dragon in four poses: working, needs you, done, idle asleep" width="560"></p>
 
@@ -60,6 +60,18 @@ On top of the grade, every pet has a **1% chance** of being shiny: its colours s
 
 <p align="center"><img src="docs/bestiary.svg" alt="All 18 species in pixel art, with a mix of rarities, hats and poses" width="740"></p>
 
+### Hats
+
+Every pet from Uncommon up wears one of seven.
+
+<p align="center"><img src="docs/hats.svg" alt="A cat wearing each hat: crown, top hat, propeller, halo, wizard, beanie and tiny duck" width="790"></p>
+
+### Eyes
+
+<p align="center"><img src="docs/eyes.svg" alt="A blob with each eye style: dot, star, cross, ring, swirl and round" width="680"></p>
+
+Idle pets close them and sleep, whatever their style.
+
 ## Install
 
 Made for Herdr 0.1.18. Tested on Linux; macOS should work but is untested.
@@ -71,7 +83,7 @@ cd herdr-pets
 herdr-app do layout.switch '{"name":"pets"}'   # or press ctrl-shift-l until you reach Pets
 ```
 
-The script copies the `pets` mod and the `pets` layout (Herdr's own layout with the pets in the agents list) into `~/.config/herdr-app` (`HERDR_APP_HOME` picks another folder). Anything it replaces is moved to `backups/pets-<time>/`. It doesn't switch your layout and doesn't touch `settings.json` or `programs.json`. It needs `bash`.
+The script checks the `pets` mod, then copies it and the `pets` layout (Herdr's own layout with the pets in the agents list) into `~/.config/herdr-app` (`HERDR_APP_HOME` picks another folder). Running it again updates them, moving the old copies to `backups/pets-<time>/`. If you already have a mod or layout called `pets` that it didn't install, it stops and changes nothing (`HERDR_PETS_REPLACE=1` moves yours to `backups/` instead). It doesn't switch your layout and doesn't touch `settings.json` or `programs.json`. It needs `bash`.
 
 ### In your own layout
 
@@ -94,13 +106,19 @@ Ask your agent: *"Add the Herdr layout at github.com/giuliocapecchi/herdr-pets"*
 
 ### Uninstall
 
+Switch to another layout first (`ctrl-shift-l`), and point any layout of yours that uses `pets` back to `agents`. Then:
+
 ```sh
-rm -rf ~/.config/herdr-app/mods/pets ~/.config/herdr-app/layouts/pets.* ~/.config/herdr-app/data/pets ~/.config/herdr-app/backups/pets-*
+H="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
+rm -rf "$H/mods/pets" "$H/data/pets"
+rm -f "$H/layouts/pets.json" "$H/layouts/pets.svg"
 ```
+
+Your backups in `backups/pets-*` stay; move one back to restore what an install replaced.
 
 ### Disk
 
-Each look and pose is drawn once and kept in `~/.config/herdr-app/data/pets/sprites/`, about 6.5 KB per frame. Herdr mods can't delete files, so the folder only grows; delete it whenever you like and restart Herdr, and the pets you see are drawn again.
+Each look and pose is drawn once and kept in `~/.config/herdr-app/data/pets/sprites/`, about 6.5 KB per frame. Herdr mods can't delete files, so the folder only grows; delete it whenever you like and restart Herdr, and the pets you see are drawn again. If a sprite can't be written, the row shows the program icon, Herdr shows one error, and the sprite is tried again on a later redraw (within about a minute and a half).
 
 ## Editing the art
 

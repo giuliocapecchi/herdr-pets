@@ -16,7 +16,7 @@ test("a colour change splits the run; gaps split it too", () => {
 });
 
 test("runs cover exactly the painted pixels of a real sprite, with far fewer elements", () => {
-  const { grid } = compose({ species: "dragon", rarity: "legendary", eyes: "star", hat: "crown", shiny: true, name: "x", stats: [1, 1, 1, 1, 1], peak: 0, dump: 1 }, "done", 1);
+  const { grid } = compose({ species: "dragon", rarity: "legendary", eyes: "star", hat: "crown", shiny: true, name: "x", stats: [1, 1, 1, 1, 1] }, "done", 1);
   const runs = toRuns(grid);
   const painted = grid.flat().filter(Boolean).length;
   assert.equal(runs.reduce((n, r) => n + r.w, 0), painted);
@@ -26,7 +26,7 @@ test("runs cover exactly the painted pixels of a real sprite, with far fewer ele
 
 test("every species, rarity, pose and frame stays within 260 runs (the per-frame element budget)", () => {
   for (const s of SPECIES) for (const rarity of ["common", "epic", "legendary"]) for (const pose of ["idle", "work", "blocked", "done"]) for (const f of [0, 1]) {
-    const n = toRuns(compose({ species: s.id, rarity, eyes: "star", hat: rarity === "common" ? null : "crown", shiny: rarity === "legendary", name: "x", stats: [1, 1, 1, 1, 1], peak: 0, dump: 1 }, pose, f).grid).length;
+    const n = toRuns(compose({ species: s.id, rarity, eyes: "star", hat: rarity === "common" ? null : "crown", shiny: rarity === "legendary", name: "x", stats: [1, 1, 1, 1, 1] }, pose, f).grid).length;
     assert.ok(n <= 260, `${s.id} ${rarity} ${pose} ${f}: ${n}`);
   }
 });

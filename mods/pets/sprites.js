@@ -61,11 +61,11 @@ export const SPECIES = [
 ];
 
 export const RARITIES = [
-  { id: "common", name: "Common", stars: 1, weight: 60, floor: 5, outline: "#1b1d2a" },
-  { id: "uncommon", name: "Uncommon", stars: 2, weight: 25, floor: 15, outline: "#1b1d2a" },
-  { id: "rare", name: "Rare", stars: 3, weight: 10, floor: 25, outline: "#1a4aa8" },
-  { id: "epic", name: "Epic", stars: 4, weight: 4, floor: 35, outline: "#5a2196", aura: "#a05ae673" },
-  { id: "legendary", name: "Legendary", stars: 5, weight: 1, floor: 50, outline: "#7a4f00", aura: "#ffc4288c", sparkle: "#ffe27a" },
+  { id: "common", name: "Common", color: "#9aa3b4", stars: 1, weight: 60, floor: 5, outline: "#1b1d2a" },
+  { id: "uncommon", name: "Uncommon", color: "#5fbf70", stars: 2, weight: 25, floor: 15, outline: "#1b1d2a" },
+  { id: "rare", name: "Rare", color: "#5f9bff", stars: 3, weight: 10, floor: 25, outline: "#1a4aa8" },
+  { id: "epic", name: "Epic", color: "#b47bf0", stars: 4, weight: 4, floor: 35, outline: "#5a2196", aura: "#a05ae673" },
+  { id: "legendary", name: "Legendary", color: "#f0b43a", stars: 5, weight: 1, floor: 50, outline: "#7a4f00", aura: "#ffc4288c", sparkle: "#ffe27a" },
 ];
 const RAR = Object.fromEntries(RARITIES.map((r) => [r.id, r]));
 const SP = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
@@ -143,7 +143,7 @@ function raster(sp) {
   return (RASTER[sp.id] = { g, top });
 }
 
-// The pet in a pose, as a 24×24 grid of colours (null = transparent) and a vertical offset:
+// The pet in a pose (done and idle are one still frame), as a 24×24 grid of colours (null = transparent) and a vertical offset:
 // dy is -1 on the work pose's hop frame. frame is 0 or 1.
 export function compose(pet, pose, frame) {
   const sp = SP[pet.species];
@@ -214,8 +214,7 @@ export function compose(pet, pose, frame) {
     for (let y = y0; y < y0 + 4; y++) { set(21, y, c); set(22, y, c); }
     set(21, y0 + 5, c); set(22, y0 + 5, c);
   } else if (pose === "done") {
-    if (odd) { plus(3, 5, "#ffcf33", "#fff6b0"); plus(20, 9, "#ffcf33", "#fff6b0"); }
-    else { plus(20, 4, "#ffcf33", "#fff6b0"); plus(3, 11, "#ffcf33", "#fff6b0"); }
+    plus(20, 4, "#ffcf33", "#fff6b0"); plus(3, 11, "#ffcf33", "#fff6b0");
   }
   return { grid: out, dy };
 }

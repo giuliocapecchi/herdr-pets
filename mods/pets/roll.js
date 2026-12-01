@@ -28,6 +28,7 @@ export function rollPet(rnd, used) {
   let dump = Math.floor(rnd() * STATS.length);
   if (dump === peak) dump = (dump + 2) % STATS.length;
   const top = Math.min(100, floor + 40 + Math.floor(rnd() * (61 - floor)));
+  // One clear best stat, one weak one, the rest in between; the card highlights the best.
   const stats = STATS.map((_, i) => i === peak ? top : i === dump ? floor + Math.floor(rnd() * 5) : floor + Math.floor(rnd() * (top - floor)));
   return {
     species,
@@ -37,8 +38,6 @@ export function rollPet(rnd, used) {
     shiny: rnd() < .01,
     name: pick(NAMES, rnd),
     stats,
-    peak,
-    dump,
   };
 }
 
@@ -49,8 +48,21 @@ export function validPet(p) {
     && EYE_IDS.includes(p.eyes)
     && (p.hat === null || HAT_IDS.includes(p.hat))
     && typeof p.shiny === "boolean" && typeof p.name === "string"
-    && Array.isArray(p.stats) && p.stats.length === STATS.length && p.stats.every((v) => Number.isFinite(v))
-    && Number.isInteger(p.peak) && Number.isInteger(p.dump);
+    && Array.isArray(p.stats) && p.stats.length === STATS.length && p.stats.every((v) => Number.isFinite(v));
+}
+
+export const peakOf = (stats) => stats.indexOf(Math.max(...stats));
+
+// Whether a pet whose agent isn't listed may go: its terminal is gone and its machine's layout is
+// ready (this computer is name null). Null while no terminal is known, as right after a start.
+export function dropPredicate(terminals, machines) {
+  if (!terminals.length) return null;
+  const live = new Set(terminals.filter((t) => t.state === "live").map((t) => t.address));
+  const ready = new Set(machines.filter((m) => m.layout === "ready").map((m) => m.name ?? ""));
+  // This computer is listed as name null; if it isn't listed at all, its terminals are what we have.
+  if (!machines.some((m) => m.name === null)) ready.add("");
+  const machineOf = (address) => (address.includes("/") ? address.split("/")[0] : "");
+  return (address) => !live.has(address) && ready.has(machineOf(address));
 }
 
 // The cast after this render. canDrop(address) says whether a pet whose agent isn't listed may go
