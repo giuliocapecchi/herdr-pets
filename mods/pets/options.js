@@ -7,4 +7,4 @@ export const AGENT_TYPE_STYLES = [
   { id: "inline", label: "Icon before the name" },
   { id: "right", label: "Icon on the right" },
 ];
-export const agentTypeStyle = (value) => (AGENT_TYPE_STYLES.some((s) => s.id === value) ? value : "line");
+export const agentTypeStyle = (value) => (AGENT_TYPE_STYLES.some((s) => s.id === value) ? value : "inline");
