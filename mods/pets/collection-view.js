@@ -78,7 +78,7 @@ function panel(s, sp, state, sprite, pick, live) {
         .child(sprite({ species: sp.id, rarity: "common", eyes: "dot", hat: null, shiny: false }, "shadow", 128) ?? div()))
       .child(v_flex().p(16).gap(10)
         .child(div().text_size(22).font_weight(800).text_color(INK).child("???"))
-        .child(div().text_size(13).text_color(DIM).child("Not met yet. Species nobody has drawn come first, so a new agent is likely to bring one.")));
+        .child(div().text_size(13).text_color(DIM).child("Not met yet. Every new agent draws one of the 18 species at random.")));
   }
   const index = state.species === sp.id ? Math.min(state.index ?? 0, s.met.length - 1) : s.met.indexOf(s.best);
   const p = s.met[index], r = rarity(p.rarity), c = r.card;

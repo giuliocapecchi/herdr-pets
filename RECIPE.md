@@ -1,8 +1,8 @@
 # Herdr Pets
 
 Every agent in the sidebar draws a pixel-art pet when it starts, with a rarity in the style of Claude
-Code's old `/buddy`: Common 60%, Uncommon 25%, Rare 10%, Epic 4%, Legendary 1%, and a 1% shiny on any
-grade. The pet acts out its agent's status and keeps its looks until the agent ends. Clicking a pet
+Code's old `/buddy`, with kinder odds: Common 50%, Uncommon 27%, Rare 14%, Epic 6%, Legendary 3%, and a 2%
+shiny on any grade. The pet acts out its agent's status and keeps its looks until the agent ends. Clicking a pet
 opens its card.
 
 ![Herdr Pets](preview.png)
@@ -48,8 +48,7 @@ opens its card.
 - **blocked**: a red `!` in the top-right corner that bobs one pixel up and down (700ms); it never changes colour or blinks.
 - **done**: happy eyes and gold stars, as one still image (done can last for hours).
 - **idle**: asleep: shut eyes and a `Zz` in the top-right corner, as one still image (no animation).
-- A new agent rolls a species among those the live agents use least, so species don't repeat until all
-  18 are out. Its pet is kept in shared state `pets.cast` by terminal address and dropped when the
+- A new agent draws its species at random, 1 in 18, repeats included (a full set takes about 62 agents). Its pet is kept in shared state `pets.cast` by terminal address and dropped when the
   terminal ends. Right after Herdr starts (no terminals known yet) nothing is dropped.
 - Clicking a row focuses its agent; clicking the pet opens the card (in the wide list; in the rail a
   click focuses). Sub-agents with a pane get a pet in their nested row (18px), whose click opens its

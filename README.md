@@ -26,13 +26,13 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
 
 <p align="center"><img src="preview.png" alt="The Herdr agents list with a pet on every row, next to the card of an Uncommon rabbit called Rusty" width="900"></p>
 
-- **Agents:** 18 species, as in `/buddy`: duck, goose, blob, cat, dragon, octopus, owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom and chonk. A new agent gets a species no other live agent has, until all 18 are out.
+- **Agents:** 18 species, as in `/buddy`: duck, goose, blob, cat, dragon, octopus, owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom and chonk. A new agent draws one of the 18 at random, so two agents can share a species and seeing them all takes about 62 agents.
   - **Working:** it hops and sweats.
   - **Needs you:** a red `!` bobs over its head.
   - **Done:** happy eyes and gold stars, until you look.
   - **Idle:** it falls asleep, `Zz`.
 - **Card:** click a pet to see it big, in its rarity's colours, with its name, species, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon and a line of its own ("I've already dug three tunnels through your monorepo").
-- **Shiny:** 1 in 100 pets is shiny, whatever its rarity: new colours and a holographic card, with a rainbow frame and a sheen sliding behind the pet.
+- **Shiny:** 1 in 50 pets is shiny, whatever its rarity: new colours and a holographic card, with a rainbow frame and a sheen sliding behind the pet.
 - **Collection:** every pet you meet is kept in a collection, open it with ✦ in the agents list or **Pets: collection** in the command palette. Each of the 18 species shows the best pet you met of it (rarity first, then shiny, then stats), or a grey shadow until you meet one; pick it to see everyone you met, gone or still with you.
 - **Looks:** six eye styles and seven hats. Common pets go bareheaded.
 - **Rows:** each row shows the tab's name, the pet's stars from Rare up, how long ago the status changed and Herdr's status mark. In the narrow sidebar, only the pet.
@@ -44,19 +44,19 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
 
 <p align="center"><img src="docs/rarities.svg" alt="A capybara as Common, Uncommon, Rare, Epic, Legendary and Legendary shiny" width="760"></p>
 
-Every new agent rolls a grade, with the odds of `/buddy`:
+Every new agent rolls a grade. The grades are those of `/buddy`, with kinder odds:
 
 | Grade | Stars | Chance | Lowest stat | Looks |
 |---|---|---|---|---|
-| Common | ★ | 60% | 5 | no hat |
-| Uncommon | ★★ | 25% | 15 | a hat |
-| Rare | ★★★ | 10% | 25 | blue outline |
-| Epic | ★★★★ | 4% | 35 | purple outline and aura |
-| Legendary | ★★★★★ | 1% | 50 | gold outline, aura and sparkles |
+| Common | ★ | 50% | 5 | no hat |
+| Uncommon | ★★ | 27% | 15 | a hat |
+| Rare | ★★★ | 14% | 25 | blue outline |
+| Epic | ★★★★ | 6% | 35 | purple outline and aura |
+| Legendary | ★★★★★ | 3% | 50 | gold outline, aura and sparkles |
 
 ### Shiny
 
-On top of the grade, every pet has a **1% chance** of being shiny: its colours shift and sparkles follow it. A shiny Legendary is about one agent in ten thousand. If one shows up, you'll know.
+On top of the grade, every pet has a **2% chance** of being shiny: its colours shift and its card turns holographic. A shiny Legendary is about one agent in 1,700. If one shows up, you'll know.
 
 ## The bestiary
 

@@ -7,12 +7,8 @@ const HAT_IDS = Object.keys(HATS);
 const EYE_IDS = Object.keys(EYES);
 const pick = (list, rnd) => list[Math.floor(rnd() * list.length)];
 
-// A species among those used least by the pets already out: everyone gets a turn before any repeat.
-function pickSpecies(used, rnd) {
-  const uses = (id) => used.filter((u) => u === id).length;
-  const fewest = Math.min(...SPECIES.map((s) => uses(s.id)));
-  return pick(SPECIES.filter((s) => uses(s.id) === fewest), rnd).id;
-}
+// Each pet is a shiny with this chance, whatever its rarity.
+export const SHINY_ODDS = 0.02;
 
 function pickRarity(rnd) {
   let r = rnd() * 100;
@@ -20,8 +16,10 @@ function pickRarity(rnd) {
   return RARITIES[0];
 }
 
-export function rollPet(rnd, used) {
-  const species = pickSpecies(used, rnd);
+// The species is a fair draw of the 18, repeats included: a full collection takes luck, about
+// 62 agents on average, not just 18 agents open at once.
+export function rollPet(rnd) {
+  const species = pick(SPECIES, rnd).id;
   const rar = pickRarity(rnd);
   const floor = rar.floor;
   const peak = Math.floor(rnd() * STATS.length);
@@ -35,7 +33,7 @@ export function rollPet(rnd, used) {
     rarity: rar.id,
     eyes: pick(EYE_IDS, rnd),
     hat: rar.id === "common" ? null : pick(HAT_IDS, rnd),
-    shiny: rnd() < .01,
+    shiny: rnd() < SHINY_ODDS,
     name: pick(NAMES, rnd),
     stats,
   };
@@ -81,8 +79,7 @@ export function reconcile(stored, agents, canDrop, rnd) {
   for (const address of agents) {
     if (validPet(cast[address])) continue;
     if (cast[address] !== undefined) rerolled.push(address);
-    const used = agents.map((a) => cast[a]).filter(validPet).map((p) => p.species);
-    cast[address] = rollPet(rnd, used);
+    cast[address] = rollPet(rnd);
     changed = true;
   }
   return { cast, changed, rerolled, corrupt };

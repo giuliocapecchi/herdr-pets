@@ -13,7 +13,7 @@ test("18 species, ids match the spec", () => {
 });
 
 test("tables match the spec", () => {
-  assert.deepEqual(RARITIES.map((r) => [r.id, r.weight, r.floor, r.stars]), [["common", 60, 5, 1], ["uncommon", 25, 15, 2], ["rare", 10, 25, 3], ["epic", 4, 35, 4], ["legendary", 1, 50, 5]]);
+  assert.deepEqual(RARITIES.map((r) => [r.id, r.weight, r.floor, r.stars]), [["common", 50, 5, 1], ["uncommon", 27, 15, 2], ["rare", 14, 25, 3], ["epic", 6, 35, 4], ["legendary", 3, 50, 5]]);
   assert.deepEqual(Object.keys(HATS), ["crown", "tophat", "propeller", "halo", "wizard", "beanie", "tinyduck"]);
   assert.deepEqual(Object.keys(EYES), ["dot", "star", "cross", "ring", "swirl", "round"]);
   assert.deepEqual(STATS, ["DEBUGGING", "PATIENCE", "CHAOS", "WISDOM", "SNARK"]);
