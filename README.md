@@ -5,7 +5,6 @@
 <h1 align="center">Herdr Pets</h1>
 
 <p align="center">
-  <em>Revival of Claude Pets, inside Herdr.</em><br>
   A pixel pet for every agent in the <a href="https://herdr.dev">Herdr</a> desktop app.
 </p>
 
@@ -14,7 +13,7 @@
   <img src="https://img.shields.io/badge/license-MIT-a8875a" alt="MIT license">
 </p>
 
-Claude Code once gave you a `/buddy`: a little companion with a species, a rarity and stats. Herdr Pets brings it back, one per agent: every agent you start draws its own pet, and the pet acts out what the agent is doing.
+Claude Code once gave you a `/buddy`: a little companion with a species, a rarity and stats. Herdr Pets brings it back, one per agent.
 
 <p align="center"><img src="preview.png" alt="The Herdr agents list with a pet on every row, next to the card of a Legendary goose called Biscuit" width="900"></p>
 
@@ -50,7 +49,7 @@ Every pet you meet is kept. Open the collection with ✦ in the agents list, or 
 
 <p align="center"><img src="docs/collection.png" alt="The collection: 18 species, 13 met, a Legendary dragon shown on the right" width="900"></p>
 
-## The bestiary
+## All 18 species
 
 <p align="center"><img src="docs/bestiary.gif" alt="All 18 species in pixel art, with a mix of rarities, hats and poses" width="740"></p>
 
@@ -69,14 +68,6 @@ cd herdr-pets
 ./install.sh
 herdr-app do layout.switch '{"name":"pets"}'   # or press ctrl-shift-l until you reach Pets
 ```
-
-The script installs the `pets` mod and layout into `~/.config/herdr-app` (`HERDR_APP_HOME` picks another folder). It never overwrites a `pets` it didn't install, and never switches your layout. Run it again to update.
-
-To use the pets in a layout of your own, point its agents block at the mod: `{ "id": "agents", "type": "block", "content": { "mod": "pets" } }`.
-
-On Windows, or to let your agent do it, ask it: *"Add the Herdr layout at github.com/giuliocapecchi/herdr-pets"*. `RECIPE.md` describes the whole build.
-
-The program each agent runs shows as its logo before the name; the list's menu (top right) and the command palette (**Pets: show agent type as…**) offer other styles.
 
 ### Uninstall
 
