@@ -13,14 +13,15 @@ const BG = "#171922", LINE = "#2c3040", INK = "#e8eaf2", DIM = "#a9b1c2", NOT_ME
 const day = (iso) => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const stars = (e) => "★".repeat(rarity(e.rarity).stars) + (e.shiny ? "  ✦ shiny" : "");
 
-// state: { species, index } chosen; sprite(pet, pose, size) → element or null; pick(species, index);
+// state: { species, id } chosen (id: the encounter, null for the best); sprite(pet, pose, size) →
+// element or null; pick(species, id);
 // live: ids of pets whose agent is still running; error: why the file couldn't be read, if so.
 export function collectionPage({ col, error, state, sprite, pick, live }) {
   if (error) {
     return v_flex().size_full().bg(BG).border(1).border_color(LINE).rounded(16).p(24).gap(8).text_color(INK)
       .child(div().text_size(20).font_weight(800).child("Collection"))
       .child(div().text_size(13).text_color("#ff8a8a").child(`Can't read the collection: ${error}`))
-      .child(div().text_size(12).text_color(DIM).child("Nothing is written to it until it can be read again, so no pet is lost."));
+      .child(div().text_size(12).text_color(DIM).child("The file isn't overwritten. Pets met meanwhile wait, until Herdr closes, to be saved once it can be read."));
   }
   if (!col) return v_flex().size_full().bg(BG).border(1).border_color(LINE).rounded(16).p(24).text_color(DIM).child("Loading the collection…");
   const species = bySpecies(col), sum = summary(col);
@@ -30,7 +31,7 @@ export function collectionPage({ col, error, state, sprite, pick, live }) {
   const tile = (sp) => {
     const s = species.get(sp.id), on = sp.id === chosen;
     const base = v_flex().id(`dex-${sp.id}`).w(TILE_W).h(TILE_H).items_center().justify_center().gap(2).rounded(12).cursor_pointer()
-      .on_click((_e, cx) => { pick(sp.id, 0); cx.notify(); });
+      .on_click((_e, cx) => { pick(sp.id, null); cx.notify(); });
     if (!s) {
       const shadow = { species: sp.id, rarity: "common", eyes: "dot", hat: null, shiny: false };
       return base.bg("#191b24").border(on ? 2 : 1).border_color(on ? DIM : "#3a3f4f").border_dashed().tooltip("Not met yet")
@@ -80,7 +81,9 @@ function panel(s, sp, state, sprite, pick, live) {
         .child(div().text_size(22).font_weight(800).text_color(INK).child("???"))
         .child(div().text_size(13).text_color(DIM).child("Not met yet. Every new agent draws one of the 18 species at random.")));
   }
-  const index = state.species === sp.id ? Math.min(state.index ?? 0, s.met.length - 1) : s.met.indexOf(s.best);
+  // By encounter, not by place in the list: a pet met meanwhile doesn't change who is shown.
+  const chosen = state.species === sp.id && state.id ? s.met.findIndex((e) => e.id === state.id) : -1;
+  const index = chosen >= 0 ? chosen : s.met.indexOf(s.best);
   const p = s.met[index], r = rarity(p.rarity), c = r.card;
   const hero = div().relative().h(HERO_H).w_full().flex_none().overflow_hidden().border_b(2).border_color(r.color)
     .child(div().absolute().top(0).left(0).size_full().child(window.paint_path(rounded(0, HERO_W, HERO_H, [0, 15, 0, 0]), Background.linear_gradient(180, c.light, c.hero)).size_full()))
@@ -90,9 +93,9 @@ function panel(s, sp, state, sprite, pick, live) {
     .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).px(10).py(3).rounded_full().bg("#fff3c4").text_color("#22163a").text_size(11).font_weight(800).child("✦ shiny")));
   const row = (e, k) => {
     const er = rarity(e.rarity), here = live.has(e.id);
-    return h_flex().id(`met-${k}`).gap(10).items_center().px(10).py(8).rounded(10).bg(c.web).cursor_pointer()
+    return h_flex().id(`met-${e.id}`).gap(10).items_center().px(10).py(8).rounded(10).bg(c.web).cursor_pointer()
       .border(1).border_color(k === index ? er.color : c.web)
-      .on_click((_e, cx) => { pick(sp.id, k); cx.notify(); })
+      .on_click((_e, cx) => { pick(sp.id, e.id); cx.notify(); })
       .child(v_flex().flex_1().min_w(0).gap(1)
         .child(h_flex().gap(6).items_center()
           .child(div().text_size(13).font_weight(700).child(e.name))

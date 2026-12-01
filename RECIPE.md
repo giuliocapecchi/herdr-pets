@@ -37,9 +37,11 @@ opens its card.
   chosen pet in its palette (sheen if shiny), and everyone met of the species, newest first, each
   clickable, with agent, space, date and `● with you` or `gone`.
 - **Collection file** `data/pets/collection.json` (`{v:1, pets:[…]}`): the list copy appends every pet of
-  a listed agent once (keyed by terminal, species, name and stats), reading and writing against what it
+  a listed agent once (keyed by terminal and everything the pet is), reading and writing against what it
   read (`writeTextFile` with `expected`), again if another copy wrote first. A file that isn't a
-  collection is reported (log + one notice) and never overwritten.
+  collection, of another version, or with damaged rows is reported (log + one notice) and never
+  overwritten; nor is a write that would pass 1 MiB (what `readTextFile` reads). Pets seen go into one
+  queue per session (`makeRecorder`) and stay there until saved, retried a minute after a failure.
 - **Sprites**: 24×24 pixel art drawn from shapes per species (duck, goose, blob, cat, dragon, octopus,
   owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom, chonk), with an
   automatic outline and shading. Rare and up tint the outline (`#1a4aa8`, `#5a2196`, `#7a4f00`); Epic and
@@ -53,8 +55,8 @@ opens its card.
 - **blocked**: a red `!` in the top-right corner that bobs one pixel up and down (700ms); it never changes colour or blinks.
 - **done**: happy eyes and gold stars, as one still image (done can last for hours).
 - **idle**: asleep: shut eyes and a `Zz` in the top-right corner, as one still image (no animation).
-- A main agent gets no pet until it has worked (status working, needs-you or done: the person wrote to
-  it); until then the row shows a pear-shaped 24×24 egg (`eggGrid`, one still image). When it gets its
+- A main agent gets no pet until Herdr sees it working or done (the person wrote to it; not needs-you,
+  which a trust prompt can show first); until then the row shows a pear-shaped 24×24 egg (`eggGrid`, one still image). When it gets its
   pet, the row plays the hatching (`hatch.js`): the egg wobbles (0.7 s, a `left` loop), cracks (0.6 s),
   bursts into the bottom shell with flying pieces and sparkles (0.5 s), then the pet. A sub-agent (a
   terminal with a `parent`) hatches at once, with no egg.

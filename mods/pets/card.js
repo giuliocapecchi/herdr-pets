@@ -3,7 +3,7 @@
 import { div, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { species, rarity, STATS } from "./sprites.js";
-import { peakOf } from "./roll.js";
+import { peakOf, validPet } from "./roll.js";
 import { radar } from "./radar.js";
 import { rainbow, rounded, heroFx } from "./holo.js";
 
@@ -44,7 +44,7 @@ function stats(p, r) {
 export function petCard(t, props, cast, agents, sprite) {
   const address = props.petCard;
   const p = cast[address];
-  if (!p || !species(p.species)) {
+  if (!validPet(p)) {
     return v_flex().size_full().bg(t.popover).rounded(14).border(1).border_color(t.border).p(14).text_size(13)
       .child(div().text_color(t.muted).child("This pet has left: its agent is gone."));
   }

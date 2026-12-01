@@ -26,7 +26,7 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
 
 <p align="center"><img src="preview.png" alt="The Herdr agents list with a pet on every row, next to the card of an Uncommon rabbit called Rusty" width="900"></p>
 
-- **Egg:** a new agent shows an egg until you send it its first prompt; then it wobbles, cracks, bursts and the pet is out. Opening terminals alone doesn't fill your collection. Sub-agents hatch at once: their parent gave them a task.
+- **Egg:** a new agent shows an egg until Herdr sees it at work after your first prompt; then it wobbles, cracks, bursts and the pet is out. If it worked while Herdr was closed, it hatches at its next prompt. Opening terminals alone doesn't fill your collection. Sub-agents hatch at once: their parent gave them a task.
 - **Agents:** 18 species, as in `/buddy`: duck, goose, blob, cat, dragon, octopus, owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom and chonk. A new agent draws one of the 18 at random, so two agents can share a species and seeing them all takes about 62 agents.
   - **Working:** it hops and sweats.
   - **Needs you:** a red `!` bobs over its head.
@@ -114,9 +114,11 @@ Switch to another layout first (`ctrl-shift-l`), and point any layout of yours t
 
 ```sh
 H="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
-rm -rf "$H/mods/pets" "$H/data/pets"
+rm -rf "$H/mods/pets" "$H/data/pets/sprites"
 rm -f "$H/layouts/pets.json" "$H/layouts/pets.svg"
 ```
+
+This keeps your collection, `data/pets/collection.json`. To delete it too: `rm -rf "$H/data/pets"`.
 
 Your backups in `backups/pets-*` stay; move one back to restore what an install replaced.
 
@@ -124,7 +126,7 @@ Your backups in `backups/pets-*` stay; move one back to restore what an install 
 
 Each look and pose is drawn once and kept in `~/.config/herdr-app/data/pets/sprites/`, about 6.5 KB per frame. Herdr mods can't delete files, so the folder only grows; delete it whenever you like and restart Herdr, and the pets you see are drawn again. If a sprite can't be written, the row shows the program icon, Herdr shows one error, and the sprite is tried again on a later redraw (within about a minute and a half).
 
-Your collection is `~/.config/herdr-app/data/pets/collection.json`, a few hundred bytes per pet. Deleting the sprites keeps it; the uninstall above removes it too, so copy that file first if you want your pets back later.
+Your collection is `~/.config/herdr-app/data/pets/collection.json`, about 250 bytes per pet. Herdr reads files up to 1 MiB, so it holds about 4,000 pets: past that, new pets aren't saved and Herdr says so. Deleting the sprites keeps it.
 
 ## Editing the art
 
