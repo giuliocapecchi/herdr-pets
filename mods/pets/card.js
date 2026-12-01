@@ -5,12 +5,14 @@ import { v_flex, h_flex } from "gpui-base";
 import { species, rarity, STATS } from "./sprites.js";
 import { peakOf, validPet } from "./roll.js";
 import { radar } from "./radar.js";
-import { rainbow, rounded, heroFx, closeButton } from "./holo.js";
+import { rainbow, rounded, heroFx, cardGlow, closeButton } from "./holo.js";
 import { closeOverlay } from "herdr";
 
 // The popup is 264×420; inside the 2px frame the card is 260 wide with 12px corners. The pet is
 // drawn at a whole multiple of its 24px grid (PET), so every pixel of it is the same size.
 const CARD_W = 264, CARD_H = 440, INNER_W = 260, HERO_H = 140, PET = 96, TOP = [12, 12, 0, 0];
+// Room around the card for its glow: the popup is (CARD_W + 2 GLOW) × (CARD_H + 2 GLOW).
+export const GLOW = 14, POPUP_W = CARD_W + 2 * GLOW, POPUP_H = CARD_H + 2 * GLOW;
 
 // window here is the GPUI window global (paint_path), not herdr's window state.
 // The pentagon's box, and where its centre and outer ring sit in it.
@@ -72,7 +74,8 @@ function dialogue(p, r, c, line) {
 }
 
 // sprite(p, status, size): the pet's animated frames, or null while they're being written.
-export function petCard(t, props, cast, agents, sprite) {
+// fx(name, make): an effect picture's path, or null while it's being written (holo.js, fx.js).
+export function petCard(t, props, cast, agents, sprite, fx) {
   const address = props.petCard;
   const p = cast[address];
   if (!validPet(p)) {
@@ -85,7 +88,7 @@ export function petCard(t, props, cast, agents, sprite) {
   // Behind the pet, its rarity's effects (holo.js): Epic and Legendary move, shiny is holographic.
   const hero = div().relative().w_full().h(HERO_H).flex_none().overflow_hidden()
     .child(layer(window.paint_path(rounded(0, INNER_W, HERO_H, TOP), Background.linear_gradient(180, c.light, c.hero))))
-    .children(heroFx(p, r, INNER_W, HERO_H, TOP))
+    .children(heroFx(p, r, INNER_W, HERO_H, TOP, fx, Date.now()))
     .child(h_flex().relative().size_full().justify_center().items_center()
       .child(sprite(p, status, PET) ?? div().text_color(c.label).child("…")))
     .child(div().absolute().top(12).left(12).child(pill("★".repeat(r.stars), r.color, c.bg)))
@@ -101,5 +104,10 @@ export function petCard(t, props, cast, agents, sprite) {
     .child(h_flex().justify_center().pt(4).child(stats(p, r)))
     .child(dialogue(p, r, c, sp.quip));
   // A shiny's frame is the rainbow itself, 2px around the card.
-  return p.shiny ? div().relative().w(CARD_W).h(CARD_H).flex_none().rounded(14).overflow_hidden().p(2).child(rainbow(CARD_W, CARD_H, [14, 14, 14, 14])).child(body) : body;
+  const card = p.shiny ? div().relative().w(CARD_W).h(CARD_H).flex_none().rounded(14).overflow_hidden().p(2).child(rainbow(CARD_W, CARD_H, [14, 14, 14, 14])).child(body) : body;
+  // The card sits in the middle of the popup, its glow around it.
+  const glow = cardGlow(p, r, CARD_W, CARD_H, GLOW, fx);
+  return div().relative().w(POPUP_W).h(POPUP_H)
+    .when(Boolean(glow), (el) => el.child(div().absolute().top(0).left(0).child(glow)))
+    .child(div().absolute().top(GLOW).left(GLOW).child(card));
 }
