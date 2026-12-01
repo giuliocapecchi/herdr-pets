@@ -5,7 +5,7 @@ import { SPECIES, RARITIES, HATS, EYES, STATS, compose } from "../sprites.js";
 
 const INK = "#1b1d2a";
 const POSES = ["idle", "work", "blocked", "done"];
-const pet = (over = {}) => ({ species: "cat", rarity: "common", eyes: "dot", hat: null, shiny: false, name: "Tofu", stats: [5, 5, 5, 5, 5], peak: 0, dump: 1, ...over });
+const pet = (over = {}) => ({ species: "cat", rarity: "common", eyes: "dot", hat: null, shiny: false, name: "Tofu", stats: [5, 5, 5, 5, 5], ...over });
 const colors = (grid) => new Set(grid.flat().filter(Boolean));
 
 test("18 species, ids match the spec", () => {
@@ -19,7 +19,7 @@ test("tables match the spec", () => {
   assert.deepEqual(STATS, ["DEBUGGING", "PATIENCE", "CHAOS", "WISDOM", "SNARK"]);
 });
 
-test("every species × hat × eyes × pose × frame composes inside 24×24", () => {
+test("every species × hat × eyes × pose × frame composes without throwing, as a 24×24 grid", () => {
   for (const s of SPECIES) for (const hat of [null, ...Object.keys(HATS)]) for (const eyes of Object.keys(EYES))
     for (const pose of POSES) for (const frame of [0, 1]) for (const rarity of ["common", "legendary"]) {
       const { grid, dy } = compose(pet({ species: s.id, hat, eyes, rarity, shiny: rarity === "legendary" }), pose, frame);
@@ -90,6 +90,22 @@ test("shiny recolors the body but not the hat", () => {
 test("every colour is #rrggbb or #rrggbbaa (what GPUI takes)", () => {
   for (const s of SPECIES) for (const rarity of ["common", "epic", "legendary"]) for (const shiny of [false, true]) for (const pose of POSES) for (const f of [0, 1])
     for (const c of colors(compose(pet({ species: s.id, rarity, shiny, hat: "crown", eyes: "star" }), pose, f).grid)) assert.match(c, /^#[0-9a-f]{6}([0-9a-f]{2})?$/, c);
+});
+
+test("rarities carry their display colour, separate from the outline", () => {
+  assert.deepEqual(Object.fromEntries(RARITIES.map((r) => [r.id, r.color])), { common: "#9aa3b4", uncommon: "#5fbf70", rare: "#5f9bff", epic: "#b47bf0", legendary: "#f0b43a" });
+});
+
+test("done is one still frame: frame 1 equals frame 0", () => {
+  assert.deepEqual(compose(pet({ rarity: "rare" }), "done", 1).grid, compose(pet({ rarity: "rare" }), "done", 0).grid);
+});
+
+test("a hat stays visible on every species, even on the work hop frame", () => {
+  for (const s of SPECIES) for (const hat of Object.keys(HATS)) {
+    const { grid, dy } = compose(pet({ species: s.id, hat, rarity: "rare" }), "work", 0);
+    const hatRows = grid.map((row, y) => [y + dy, row.filter((c) => ["#ffcf33", "#e63946", "#3d7be0", "#8a4fd8", "#2fb3a0"].includes(c)).length]).filter(([, n]) => n > 0);
+    assert.ok(hatRows.some(([y]) => y >= 0), `${s.id} ${hat}: no hat pixel on screen`);
+  }
 });
 
 test("unknown species throws a clear error", () => {

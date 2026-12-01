@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rollPet, validPet, reconcile } from "../roll.js";
+import { rollPet, validPet, reconcile, dropPredicate, peakOf } from "../roll.js";
 import { SPECIES, RARITIES } from "../sprites.js";
 
 // Seeded PRNG so the statistical tests are stable.
@@ -25,8 +25,9 @@ test("stats respect the rarity floor; peak is the highest; common has no hat", (
     const floor = RARITIES.find((r) => r.id === p.rarity).floor;
     assert.equal(p.stats.length, 5);
     for (const v of p.stats) assert.ok(v >= floor && v <= 100, `${p.rarity} ${v}`);
-    assert.equal(Math.max(...p.stats), p.stats[p.peak]);
-    assert.notEqual(p.peak, p.dump);
+    assert.equal(p.stats.filter((v) => v === Math.max(...p.stats)).length, 1, "one clear best stat");
+    assert.equal(p.peak, undefined);
+    assert.equal(p.dump, undefined);
     if (p.rarity === "common") assert.equal(p.hat, null);
     assert.ok(validPet(p));
   }
@@ -98,4 +99,40 @@ test("a stored cast that isn't an object starts empty and is reported", () => {
     assert.deepEqual(Object.keys(r.cast), ["t1"]);
     assert.equal(r.corrupt, bad !== null);
   }
+});
+
+test("peakOf is the index of the highest stat", () => assert.equal(peakOf([5, 90, 30, 2, 40]), 1));
+
+test("old pets with extra fields stay valid", () => {
+  const p = rollPet(mulberry32(13), []);
+  assert.ok(validPet({ ...p, peak: 1, dump: 2 }));
+});
+
+const term = (address, state = "live") => ({ address, state });
+test("dropPredicate: nothing goes while no terminal is known", () => {
+  assert.equal(dropPredicate([], [{ name: null, layout: "ready" }]), null);
+});
+
+test("dropPredicate: a pet goes when its terminal is gone and its machine is ready", () => {
+  const canDrop = dropPredicate([term("t1")], [{ name: null, layout: "ready" }, { name: "vps", layout: "ready" }]);
+  assert.equal(canDrop("t1"), false);
+  assert.equal(canDrop("t2"), true);
+  assert.equal(canDrop("vps/t7"), true);
+});
+
+test("dropPredicate: local loading keeps local pets even when a remote is ready", () => {
+  const canDrop = dropPredicate([term("vps/t1")], [{ name: null, layout: "loading" }, { name: "vps", layout: "ready" }]);
+  assert.equal(canDrop("t2"), false);
+  assert.equal(canDrop("vps/t9"), true);
+});
+
+test("dropPredicate: an unknown, loading or unavailable remote keeps its pets", () => {
+  const canDrop = dropPredicate([term("t1")], [{ name: null, layout: "ready" }, { name: "a", layout: "loading" }, { name: "b", layout: "unavailable" }]);
+  for (const x of ["a/t1", "b/t1", "c/t1"]) assert.equal(canDrop(x), false, x);
+});
+
+test("dropPredicate: with no entry for this computer, local pets can still go", () => {
+  const canDrop = dropPredicate([term("t1")], [{ name: "vps", layout: "loading" }]);
+  assert.equal(canDrop("t2"), true);
+  assert.equal(canDrop("vps/t2"), false);
 });

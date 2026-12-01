@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { toSvg, spriteKey, makeStore } from "../store.js";
 import { compose } from "../sprites.js";
 
-const pet = (over = {}) => ({ species: "cat", rarity: "rare", eyes: "dot", hat: "crown", shiny: false, name: "Tofu", stats: [1, 2, 3, 4, 5], peak: 4, dump: 0, ...over });
+const pet = (over = {}) => ({ species: "cat", rarity: "rare", eyes: "dot", hat: "crown", shiny: false, name: "Tofu", stats: [1, 2, 3, 4, 5], ...over });
 
 // An in-memory stand-in for readTextFile/writeTextFile.
 function memFs({ failWrite = false } = {}) {

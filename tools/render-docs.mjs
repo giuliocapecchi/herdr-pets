@@ -1,6 +1,6 @@
 // Renders the README art from the real sprite code: node tools/render-docs.mjs
 import { writeFileSync } from "node:fs";
-import { SPECIES, RARITIES, HATS, compose } from "../mods/pets/sprites.js";
+import { SPECIES, RARITIES, HATS, EYES, compose } from "../mods/pets/sprites.js";
 import { toRuns } from "../mods/pets/runs.js";
 
 const BG = "#161a23", INK = "#c9d1e0", DIM = "#8a93a6";
@@ -14,7 +14,6 @@ const rects = (pet, pose, x, y, s) => {
 const label = (text, x, y, color = DIM, size = 12) => `<text x="${x}" y="${y}" fill="${color}" font-family="ui-sans-serif, system-ui, sans-serif" font-size="${size}" text-anchor="middle">${text}</text>`;
 const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" shape-rendering="crispEdges"><rect width="${w}" height="${h}" rx="12" fill="${BG}"/>${body}</svg>\n`;
 const base = { eyes: "dot", hat: null, shiny: false };
-const RCOL = { common: "#9aa3b4", uncommon: "#5fbf70", rare: "#5f9bff", epic: "#b47bf0", legendary: "#f0b43a" };
 
 // Cover: all 18 species, a mix of rarities, hats and poses.
 {
@@ -36,7 +35,7 @@ const RCOL = { common: "#9aa3b4", uncommon: "#5fbf70", rare: "#5f9bff", epic: "#
   [...RARITIES.map((r) => [r, false]), [RARITIES[4], true]].forEach(([r, shiny], i) => {
     const x = 20 + i * cell;
     b += rects({ ...base, species: "capybara", rarity: r.id, hat: hat[r.id], shiny }, "idle", x + 12, 16, 4);
-    b += label(`${r.name}${shiny ? " shiny" : ""}`, x + 60, 128, RCOL[r.id]);
+    b += label(`${r.name}${shiny ? " shiny" : ""}`, x + 60, 128, r.color);
     b += label(shiny ? "1% of any" : `${r.weight}%`, x + 60, 146);
   });
   writeFileSync("docs/rarities.svg", svg(40 + 6 * cell, 160, b));
@@ -52,6 +51,26 @@ const RCOL = { common: "#9aa3b4", uncommon: "#5fbf70", rare: "#5f9bff", epic: "#
   });
   writeFileSync("docs/poses.svg", svg(40 + 4 * cell, 146, b));
 }
+// Hats: a cat in each of the seven.
+{
+  let b = "", cell = 110;
+  Object.entries(HATS).forEach(([id, h], i) => {
+    const x = 20 + i * cell;
+    b += rects({ ...base, species: "cat", rarity: "rare", hat: id }, "work", x + 7, 16, 4);
+    b += label(h.name, x + 55, 128, INK);
+  });
+  writeFileSync("docs/hats.svg", svg(40 + 7 * cell, 144, b));
+}
+// Eyes: a blob with each of the six.
+{
+  let b = "", cell = 110;
+  Object.entries(EYES).forEach(([id, e], i) => {
+    const x = 20 + i * cell;
+    b += rects({ ...base, species: "blob", rarity: "uncommon", eyes: id }, "work", x + 7, 16, 4);
+    b += label(`${e.glyph} ${e.name}`, x + 55, 128, INK);
+  });
+  writeFileSync("docs/eyes.svg", svg(40 + 6 * cell, 144, b));
+}
 // Header strip: a row of pets, no frame, for the top of the README.
 {
   const cast = [["duck", "common", null, "work"], ["cat", "uncommon", "beanie", "idle"], ["dragon", "legendary", "crown", "done"], ["axolotl", "rare", "propeller", "work"],
@@ -60,4 +79,4 @@ const RCOL = { common: "#9aa3b4", uncommon: "#5fbf70", rare: "#5f9bff", epic: "#
   cast.forEach(([species, rarity, hat, pose], i) => { b += rects({ species, rarity, hat, eyes: "dot", shiny: false }, pose, 8 + i * 80, 4, 3); });
   writeFileSync("docs/header.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${16 + cast.length * 80} 80" width="${16 + cast.length * 80}" height="80" shape-rendering="crispEdges">${b}</svg>\n`);
 }
-console.log("wrote docs/bestiary.svg, docs/rarities.svg, docs/poses.svg", Object.keys(HATS).length, "hats");
+console.log("wrote docs/*.svg");

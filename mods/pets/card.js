@@ -2,8 +2,8 @@
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { species, rarity, HATS, EYES, STATS } from "./sprites.js";
+import { peakOf } from "./roll.js";
 
-const RARITY_COLOR = { common: "#9aa3b4", uncommon: "#5fbf70", rare: "#5f9bff", epic: "#b47bf0", legendary: "#f0b43a" };
 const BAR = 150;
 
 const line = (t, label, value) => h_flex().gap(8).text_size(12)
@@ -16,7 +16,7 @@ export function petCard(t, props, cast, agents, sprite) {
   const p = cast[address];
   const box = v_flex().size_full().bg(t.popover).p(14).gap(10).text_size(13);
   if (!p || !species(p.species)) return box.child(div().text_color(t.muted).child("This pet has left: its agent is gone."));
-  const sp = species(p.species), r = rarity(p.rarity), color = RARITY_COLOR[p.rarity] ?? t.accent;
+  const sp = species(p.species), r = rarity(p.rarity), color = r.color ?? t.accent, peak = peakOf(p.stats);
   const status = agents.find((a) => a.address === address)?.status ?? "idle";
   return box
     .border_t(3).border_color(color)
@@ -33,7 +33,7 @@ export function petCard(t, props, cast, agents, sprite) {
     .child(v_flex().gap(4).children(STATS.map((s, i) => h_flex().gap(8).items_center().text_size(11)
       .child(div().w(78).flex_none().text_color(t.dim).child(s))
       .child(div().w(BAR).h(6).flex_none().rounded(3).bg(t.border)
-        .child(div().h(6).rounded(3).w(Math.round(BAR * Math.min(100, p.stats[i]) / 100)).bg(i === p.peak ? t.foreground : color)))
+        .child(div().h(6).rounded(3).w(Math.round(BAR * Math.min(100, p.stats[i]) / 100)).bg(i === peak ? t.foreground : color)))
       .child(div().w(24).text_right().text_color(t.muted).child(String(p.stats[i]))))))
     .child(div().pt(6).border_t(1).border_color(t.border).text_size(12.5).text_color(t.muted).child(`“${sp.quip}”`));
 }

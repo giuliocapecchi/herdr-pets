@@ -34,8 +34,11 @@ opens its card.
 - A new agent rolls a species among those the live agents use least, so species don't repeat until all
   18 are out. Its pet is kept in shared state `pets.cast` by terminal address and dropped when the
   terminal ends. Right after Herdr starts (no terminals known yet) nothing is dropped.
-- Clicking a row focuses its agent; clicking the pet opens the card. Sub-agents with a pane get a pet in
-  their nested row (18px); sub-agents without one keep the program icon.
+- Clicking a row focuses its agent; clicking the pet opens the card (in the wide list; in the rail a
+  click focuses). Sub-agents with a pane get a pet in their nested row (18px), whose click opens its
+  card; sub-agents without one, or parked since, keep the program icon.
+- Pets are kept by terminal address: a shell left open after its agent exits keeps the pet for the
+  next agent started in it.
 
 ## Built from
 
@@ -43,7 +46,8 @@ opens its card.
   preview `layouts/pets.svg`.
 - Mod `pets`: a copy of Herdr's `agents` mod (0.1.18) plus `sprites.js` (species, palettes, hats, eyes,
   `compose(pet, pose, frame)` → 24×24 colour grid), `roll.js` (`rollPet`, `reconcile`), `runs.js`,
-  `store.js` (grid → SVG of `<rect>` runs) and `card.js`.
+  `store.js` (grid → SVG of `<rect>` runs) and `card.js`. `install.sh` checks the mod in a staging
+  folder before anything moves and marks its install with `mods/pets/.herdr-pets`.
 - Sprites are SVG files written once with `writeTextFile` to `data/pets/sprites/<key>.svg` and shown with
   `image()`; the two frames swap with `.loop("opacity", …)` swinging from -6 to 7, which makes a crisp cut.
 - Herdr functions: `agents`, `terminals`, `panes`, `spaces`, `shared`/`setShared`, `openOverlay`, `notify`,
@@ -71,4 +75,5 @@ opens its card.
 - With agents working, blocked, done and idle, each row shows its pet in the matching pose, and idle pets
   are asleep.
 - Making `data/pets/sprites` unwritable shows program icons and one error toast; restoring it brings the
-  pets back within a minute.
+  pets back on a later redraw (the list and the card redraw every 30 s; a failed frame is retried after
+  60 s, so within about 90 s).

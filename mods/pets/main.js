@@ -5,7 +5,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, notify, machines, appHome, readTextFile, writeTextFile, checking } from "herdr";
-import { reconcile } from "./roll.js";
+import { reconcile, dropPredicate } from "./roll.js";
 import { petImage, poseOf, framesOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR } from "./store.js";
 import { rarity } from "./sprites.js";
@@ -16,7 +16,6 @@ const ROW_SPRITE = 32;
 const RAIL_SPRITE = 24;
 const SUB_SPRITE = 18;
 const RETRY_MS = 60000;
-const RARITY_COLOR = { common: "#9aa3b4", uncommon: "#5fbf70", rare: "#5f9bff", epic: "#b47bf0", legendary: "#f0b43a" };
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -102,15 +101,13 @@ export default class Pets extends View {
     this.asked = new Set();
     this.failedAt = new Map();
     this.wanted = [];
-    if (props()?.sortMenu || props()?.petCard) return;
+    // The card retries frames that failed to write on the same 30 s redraw as the list.
+    if (props()?.petCard) { cx.timer.every(30000, (cx) => cx.notify()); return; }
+    if (props()?.sortMenu) return;
     this.folded = new Set();
     // Each agent's last state and when it changed (ms), kept across restarts.
     try { this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}"); } catch { this.changed = {}; }
     if (!this.changed || typeof this.changed !== "object" || Array.isArray(this.changed)) this.changed = {};
-    try { this.pendingPins = JSON.parse(localStorage.getItem("pins") ?? "[]"); } catch { this.pendingPins = []; }
-    if (!Array.isArray(this.pendingPins)) this.pendingPins = [];
-    if (!this.pendingPins.length) localStorage.removeItem("pins");
-    this.migratingPins = new Set();
     cx.timer.every(30000, (cx) => cx.notify());
   }
 
@@ -129,26 +126,6 @@ export default class Pets extends View {
     const listed = new Set(list.map((a) => a.address));
     for (const [k, c] of Object.entries(this.changed)) if (!listed.has(k) && now - c.at > 30 * 86400000) delete this.changed[k];
     localStorage.setItem("changed", JSON.stringify(this.changed));
-  }
-
-  // Keep offline pins until their terminal returns, and keep each pending until
-  // core echoes the label so a failed write doesn't erase the old pin.
-  migratePins(all) {
-    const listed = new Map(all.filter((t) => t.state === "live").map((t) => [t.address, t]));
-    const pending = this.pendingPins.filter((address) => {
-      const terminal = listed.get(address);
-      if (!terminal) return true;
-      if (terminal.labels?.["herdr.pinned"]) return false;
-      if (!this.migratingPins.has(address)) {
-        this.migratingPins.add(address);
-        run("terminal.pin", { terminal: address, pinned: true });
-      }
-      return true;
-    });
-    if (pending.length === this.pendingPins.length) return;
-    this.pendingPins = pending;
-    if (pending.length) localStorage.setItem("pins", JSON.stringify(pending));
-    else localStorage.removeItem("pins");
   }
 
   since(a) {
@@ -189,12 +166,7 @@ export default class Pets extends View {
   // only when its terminal is gone and its machine has answered: right after a start, and while a
   // remote machine is still loading or unreachable, every pet stays.
   castFor(list, all) {
-    const live = new Set(all.filter((t) => t.state === "live").map((t) => t.address));
-    const ready = new Set(machines().filter((m) => m.layout === "ready").map((m) => m.name ?? ""));
-    ready.add("");
-    const machineOf = (address) => (address.includes("/") ? address.split("/")[0] : "");
-    const canDrop = all.length ? (address) => !live.has(address) && ready.has(machineOf(address)) : null;
-    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), canDrop, Math.random);
+    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), dropPredicate(all, machines()), Math.random);
     if (r.corrupt) console.warn("pets: the stored pets weren't readable; every agent rolled a new one");
     for (const a of r.rerolled) console.warn(`pets: the stored pet for ${a} was unreadable; rolled a new one`);
     if (r.changed) setShared(CAST_KEY, r.cast);
@@ -282,7 +254,12 @@ export default class Pets extends View {
       .children(s.lines.map(l => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
         .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
         .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
-      .when(Boolean(pic) || Boolean(this.cast?.[k.address]), el => el.child(div().mr(8).child(this.pet(k.address, st, SUB_SPRITE, pic ?? div().size(14)))))
+      // A sub-agent with a pane (listed) shows its pet, and clicking the pet opens its card;
+      // one without a pane, or parked since, keeps its program icon.
+      .when(this.listed.has(k.address) && Boolean(this.cast?.[k.address]), el => el.child(div().id(`pet-${k.address}`).mr(8).cursor_pointer()
+        .on_click((_e, cx) => { cx.stop_propagation(); this.openCard(k.address); })
+        .child(this.pet(k.address, st, SUB_SPRITE, pic ?? div().size(14)))))
+      .when(!(this.listed.has(k.address) && this.cast?.[k.address]) && Boolean(pic), el => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
       .child(this.status(t, { status: st }, compact));
   }
@@ -312,7 +289,6 @@ export default class Pets extends View {
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     const all = terminals();
     this.cast = this.castFor(list, all);
-    this.migratePins(all);
     const shown = focused()?.agent;
     const now = Date.now();
     this.track(list, now);
@@ -366,9 +342,8 @@ export default class Pets extends View {
         .when(!open, (el) => el.child(String(subs.length)));
     };
 
-    // A row reads "space \u00b7 detail": the detail is a tab someone named or the
-    // agent's own title, never an automatic tab number unless two rows would
-    // otherwise read the same.
+    // A row reads its detail: a tab someone named or the agent's own title, never an automatic tab
+    // number unless two rows of one space would otherwise read the same.
     // Read the pane snapshot once: every host read copies the whole list into JS.
     const leads = leadPanes(panes());
     const tabs = new Map(spaces().flatMap(s => s.tabs).map(tab => [tab.id, tab]));
@@ -441,11 +416,8 @@ export default class Pets extends View {
           cx.notify();
         })
         .child(svg(`mods/workspace-chrome/${isPinned ? "pin-off" : "pin"}.svg`).size(13));
-      // The row leads with the tab's name (or the agent's own title when the
-      // tab is unnamed, e.g. "ingestion"); the machine label (`vps/t7` -> "vps") is dropped.
-      const tabName = /^\d+$/.test(label(a)) ? null : label(a);
-      // Two unnamed tabs of one space fall back to their number ("1", "2") before the program name.
-      const name = tabName || more || a.program?.name || a.space_name || label(a);
+      // The row leads with its detail; the machine label (`vps/t7` -> "vps") is dropped.
+      const name = more || a.program?.name || a.space_name || label(a);
       const p = this.cast?.[a.address];
       const stars = p && rarity(p.rarity)?.stars >= 3 ? "★".repeat(rarity(p.rarity).stars) + (p.shiny ? " ✦" : "") : p?.shiny ? "✦" : null;
       return h_flex()
@@ -472,7 +444,7 @@ export default class Pets extends View {
           .child(this.pet(a.address, a.status, ROW_SPRITE, pic ?? div().size(16))))
         .child(v_flex().flex_1().min_w(0).justify_center()
           .child(div().min_w(0).truncate().text_color(idle ? t.muted : t.foreground).child(name))
-          .when(Boolean(stars), el => el.child(div().text_size(10).line_height(12).text_color(RARITY_COLOR[p.rarity]).child(stars))))
+          .when(Boolean(stars), el => el.child(div().text_size(10).line_height(12).text_color(rarity(p.rarity)?.color ?? t.dim).child(stars))))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
         .when(this.hovered !== a.address && Boolean(when), el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
