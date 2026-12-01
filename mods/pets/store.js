@@ -34,7 +34,12 @@ export function makeStore({ root, read, write }) {
           const old = await read(path);
           if (old === null) {
             const { grid, dy } = compose(pet, pose, frame);
-            await write(path, toSvg(grid, dy), null);
+            try {
+              await write(path, toSvg(grid, dy), null);
+            } catch (e) {
+              // Another copy (the card, another window) may have written it first: that's fine.
+              if ((await read(path)) === null) throw e;
+            }
           }
           done.add(rel);
           return rel;

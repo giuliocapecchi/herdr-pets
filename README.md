@@ -29,7 +29,7 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
 - **Agents:** 18 species, as in `/buddy`: duck, goose, blob, cat, dragon, octopus, owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom and chonk. A new agent gets a species no other live agent has, until all 18 are out.
   - **Working:** it hops and sweats.
   - **Needs you:** a red `!` bobs over its head.
-  - **Done:** happy eyes and gold stars.
+  - **Done:** happy eyes and gold stars, until you look.
   - **Idle:** it falls asleep, `Zz`.
 - **Card:** click a pet to see its name, rarity, eyes, hat, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) and a line of its own ("I've already dug three tunnels through your monorepo").
 - **Looks:** six eye styles and seven hats (crown, top hat, propeller, halo, wizard, beanie, tiny duck). Common pets go bareheaded.
@@ -95,12 +95,12 @@ Ask your agent: *"Add the Herdr layout at github.com/giuliocapecchi/herdr-pets"*
 ### Uninstall
 
 ```sh
-rm -rf ~/.config/herdr-app/mods/pets ~/.config/herdr-app/layouts/pets.* ~/.config/herdr-app/data/pets
+rm -rf ~/.config/herdr-app/mods/pets ~/.config/herdr-app/layouts/pets.* ~/.config/herdr-app/data/pets ~/.config/herdr-app/backups/pets-*
 ```
 
 ### Disk
 
-Each look and pose is drawn once and kept in `~/.config/herdr-app/data/pets/sprites/`, about 6.5 KB per frame. Herdr mods can't delete files, so the folder only grows; delete it whenever you like and the pets you see are drawn again.
+Each look and pose is drawn once and kept in `~/.config/herdr-app/data/pets/sprites/`, about 6.5 KB per frame. Herdr mods can't delete files, so the folder only grows; delete it whenever you like and restart Herdr, and the pets you see are drawn again.
 
 ## Editing the art
 

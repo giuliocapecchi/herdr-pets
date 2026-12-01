@@ -48,7 +48,7 @@ test("validPet rejects foreign data", () => {
   assert.equal(validPet({ ...good, hat: "sombrero" }), false);
 });
 
-test("reconcile keeps everyone when alive is unknown (null)", () => {
+test("reconcile keeps everyone when canDrop is null (terminals not known yet)", () => {
   const rnd = mulberry32(6), a = rollPet(rnd, []), b = rollPet(rnd, []);
   const { cast, changed } = reconcile({ t1: a, t2: b }, ["t1"], null, rnd);
   assert.deepEqual(cast, { t1: a, t2: b });
@@ -57,14 +57,14 @@ test("reconcile keeps everyone when alive is unknown (null)", () => {
 
 test("reconcile drops dead addresses and keeps live pets unchanged", () => {
   const rnd = mulberry32(7), a = rollPet(rnd, []), b = rollPet(rnd, []);
-  const { cast, changed } = reconcile({ t1: a, t2: b }, ["t1"], new Set(["t1"]), rnd);
+  const { cast, changed } = reconcile({ t1: a, t2: b }, ["t1"], (x) => x !== "t1", rnd);
   assert.deepEqual(cast, { t1: a });
   assert.equal(changed, true);
 });
 
 test("reconcile rolls new agents and re-rolls invalid entries, listing them", () => {
   const rnd = mulberry32(8), a = rollPet(rnd, []);
-  const { cast, changed, rerolled } = reconcile({ t1: a, t2: { species: "gandalf" } }, ["t1", "t2", "t3"], new Set(["t1", "t2", "t3"]), rnd);
+  const { cast, changed, rerolled } = reconcile({ t1: a, t2: { species: "gandalf" } }, ["t1", "t2", "t3"], () => false, rnd);
   assert.equal(cast.t1, a);
   assert.ok(validPet(cast.t2) && validPet(cast.t3));
   assert.deepEqual(rerolled, ["t2"]);
@@ -73,5 +73,29 @@ test("reconcile rolls new agents and re-rolls invalid entries, listing them", ()
 
 test("reconcile with nothing to do reports no change", () => {
   const rnd = mulberry32(9), a = rollPet(rnd, []);
-  assert.equal(reconcile({ t1: a }, ["t1"], new Set(["t1"]), rnd).changed, false);
+  assert.equal(reconcile({ t1: a }, ["t1"], () => false, rnd).changed, false);
+});
+
+test("a listed agent is never dropped or re-rolled, even if canDrop says yes", () => {
+  const rnd = mulberry32(10), a = rollPet(rnd, []), b = rollPet(rnd, []);
+  for (let i = 0; i < 3; i++) {
+    const r = reconcile({ "vps/t7": a, t1: b }, ["vps/t7", "t1"], () => true, rnd);
+    assert.deepEqual(r.cast, { "vps/t7": a, t1: b });
+    assert.equal(r.changed, false);
+  }
+});
+
+test("only what canDrop allows goes: a remote pet waits for its machine", () => {
+  const rnd = mulberry32(11), a = rollPet(rnd, []), b = rollPet(rnd, []);
+  const r = reconcile({ "vps/t7": a, t9: b }, [], (x) => !x.startsWith("vps/"), rnd);
+  assert.deepEqual(r.cast, { "vps/t7": a });
+});
+
+test("a stored cast that isn't an object starts empty and is reported", () => {
+  const rnd = mulberry32(12);
+  for (const bad of ["x", [1, 2], 42, null]) {
+    const r = reconcile(bad, ["t1"], () => false, rnd);
+    assert.deepEqual(Object.keys(r.cast), ["t1"]);
+    assert.equal(r.corrupt, bad !== null);
+  }
 });
