@@ -1,0 +1,77 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { rollPet, validPet, reconcile } from "../roll.js";
+import { SPECIES, RARITIES } from "../sprites.js";
+
+// Seeded PRNG so the statistical tests are stable.
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+test("rarity distribution over 100k rolls within ±1 point of 60/25/10/4/1", () => {
+  const rnd = mulberry32(1), n = 100000, count = {};
+  for (let i = 0; i < n; i++) { const r = rollPet(rnd, []).rarity; count[r] = (count[r] ?? 0) + 1; }
+  for (const r of RARITIES) assert.ok(Math.abs(count[r.id] / n * 100 - r.weight) <= 1, `${r.id}: ${count[r.id] / n * 100}%`);
+});
+
+test("shiny rate between 0.7% and 1.3% over 100k", () => {
+  const rnd = mulberry32(2), n = 100000; let s = 0;
+  for (let i = 0; i < n; i++) if (rollPet(rnd, []).shiny) s++;
+  assert.ok(s / n >= .007 && s / n <= .013, `${s / n * 100}%`);
+});
+
+test("stats respect the rarity floor; peak is the highest; common has no hat", () => {
+  const rnd = mulberry32(3);
+  for (let i = 0; i < 5000; i++) {
+    const p = rollPet(rnd, []);
+    const floor = RARITIES.find((r) => r.id === p.rarity).floor;
+    assert.equal(p.stats.length, 5);
+    for (const v of p.stats) assert.ok(v >= floor && v <= 100, `${p.rarity} ${v}`);
+    assert.equal(Math.max(...p.stats), p.stats[p.peak]);
+    assert.notEqual(p.peak, p.dump);
+    if (p.rarity === "common") assert.equal(p.hat, null);
+    assert.ok(validPet(p));
+  }
+});
+
+test("no species repeats while a free one exists", () => {
+  const rnd = mulberry32(4), used = [];
+  for (let i = 0; i < SPECIES.length; i++) used.push(rollPet(rnd, used).species);
+  assert.equal(new Set(used).size, SPECIES.length);
+});
+
+test("validPet rejects foreign data", () => {
+  const good = rollPet(mulberry32(5), []);
+  assert.equal(validPet(null), false);
+  assert.equal(validPet("gandalf"), false);
+  assert.equal(validPet({ ...good, species: "unicorn" }), false);
+  assert.equal(validPet({ ...good, rarity: "mythic" }), false);
+  assert.equal(validPet({ ...good, stats: [1, 2] }), false);
+  assert.equal(validPet({ ...good, hat: "sombrero" }), false);
+});
+
+test("reconcile keeps everyone when alive is unknown (null)", () => {
+  const rnd = mulberry32(6), a = rollPet(rnd, []), b = rollPet(rnd, []);
+  const { cast, changed } = reconcile({ t1: a, t2: b }, ["t1"], null, rnd);
+  assert.deepEqual(cast, { t1: a, t2: b });
+  assert.equal(changed, false);
+});
+
+test("reconcile drops dead addresses and keeps live pets unchanged", () => {
+  const rnd = mulberry32(7), a = rollPet(rnd, []), b = rollPet(rnd, []);
+  const { cast, changed } = reconcile({ t1: a, t2: b }, ["t1"], new Set(["t1"]), rnd);
+  assert.deepEqual(cast, { t1: a });
+  assert.equal(changed, true);
+});
+
+test("reconcile rolls new agents and re-rolls invalid entries, listing them", () => {
+  const rnd = mulberry32(8), a = rollPet(rnd, []);
+  const { cast, changed, rerolled } = reconcile({ t1: a, t2: { species: "gandalf" } }, ["t1", "t2", "t3"], new Set(["t1", "t2", "t3"]), rnd);
+  assert.equal(cast.t1, a);
+  assert.ok(validPet(cast.t2) && validPet(cast.t3));
+  assert.deepEqual(rerolled, ["t2"]);
+  assert.equal(changed, true);
+});
+
+test("reconcile with nothing to do reports no change", () => {
+  const rnd = mulberry32(9), a = rollPet(rnd, []);
+  assert.equal(reconcile({ t1: a }, ["t1"], new Set(["t1"]), rnd).changed, false);
+});
