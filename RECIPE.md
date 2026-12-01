@@ -24,6 +24,11 @@ opens its card.
 - **Shiny card**: the frame is a 2px rainbow (five two-colour gradient bands, GPUI gradients having two
   stops), and behind the pet the rainbow at 30% plus a layer of diagonal light (`Background.pattern_slash`)
   sliding left and right with `.loop("left")`; the pet and the pills stay on top.
+- **Rarity effects** behind the pet, in the card and the collection's panel only (they animate while
+  open): Epic, an aura that breathes (opacity loop) and five motes drifting up and down (top and opacity
+  loops); Legendary, slow beams (`pattern_slash` sliding with `.loop("left")`) and six sparkles
+  twinkling at different rates; shiny adds the rainbow and its sheen, and its motes and sparkles take
+  the rainbow's colours. Common to Rare stay still.
 - **Collection** (980×640 dialog, frameless; `✦` in the list header and the palette entry `pets.collection`
   in `mod.json`): the 18 species in a 6×3 grid of 96px tiles. A met species wears its best pet's rarity
   palette (rarity, then shiny, then stat total), shiny ones in a rainbow frame, with `★…  ×N`; one not

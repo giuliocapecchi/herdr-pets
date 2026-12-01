@@ -5,7 +5,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { species, rarity, STATS } from "./sprites.js";
 import { peakOf } from "./roll.js";
 import { radar } from "./radar.js";
-import { rainbow, sheen, rounded } from "./holo.js";
+import { rainbow, rounded, heroFx } from "./holo.js";
 
 // The popup is 300×480; inside the 2px frame the card is 296 wide with 12px corners.
 const CARD_W = 300, CARD_H = 480, INNER_W = 296, HERO_H = 176, TOP = [12, 12, 0, 0];
@@ -51,18 +51,15 @@ export function petCard(t, props, cast, agents, sprite) {
   const sp = species(p.species), r = rarity(p.rarity), c = r.card;
   const status = agents.find((a) => a.address === address)?.status ?? "idle";
   const pill = (text, bg, fg) => div().px(10).py(3).rounded_full().bg(bg).text_color(fg).text_size(11).font_weight(800).child(text);
-  const spark = (left, top, size, color) => div().absolute().left(left).top(top).size(size).bg(color);
-  // Shiny: a holographic card, the rainbow and a sliding sheen behind the pet.
+  // Behind the pet, its rarity's effects (holo.js): Epic and Legendary move, shiny is holographic.
   const hero = div().relative().w_full().h(HERO_H).flex_none().overflow_hidden()
     .child(layer(window.paint_path(rounded(0, INNER_W, HERO_H, TOP), Background.linear_gradient(180, c.light, c.hero))))
-    .when(p.shiny, (el) => el.child(rainbow(INNER_W, HERO_H, TOP, 0.3)).child(sheen(INNER_W, HERO_H, 12)))
+    .children(heroFx(p, r, INNER_W, HERO_H, TOP))
     .child(h_flex().relative().size_full().justify_center().items_center()
       .child(sprite(p, status, 136) ?? div().text_color(c.label).child("…")))
     .child(div().absolute().top(12).left(12).child(pill("★".repeat(r.stars), r.color, c.bg)))
-    .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).child(pill("✦ shiny", "#fff3c4", "#22163a"))))
-    .when(r.stars >= 4, (el) => el
-      .child(spark(240, 38, 6, c.hi)).child(spark(34, 118, 4, c.hi)).child(spark(58, 66, 4, r.color)));
-  const body = v_flex().relative().size_full().bg(c.bg).rounded(p.shiny ? 12 : 14).overflow_hidden().text_color(c.ink)
+    .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).child(pill("✦ shiny", "#fff3c4", "#22163a"))));
+  const body = v_flex().relative().w(INNER_W + (p.shiny ? 0 : 4)).h(CARD_H - (p.shiny ? 4 : 0)).flex_none().bg(c.bg).rounded(p.shiny ? 12 : 14).overflow_hidden().text_color(c.ink)
     .when(!p.shiny, (el) => el.border(2).border_color(r.color))
     .child(hero)
     .child(h_flex().justify_between().items_center().px(16).pt(12)
@@ -72,5 +69,5 @@ export function petCard(t, props, cast, agents, sprite) {
     .child(h_flex().justify_center().pt(4).child(stats(p, r)))
     .child(div().mx(12).mt_auto().mb(12).px(12).py(9).rounded(10).bg(c.web).text_size(12).italic().child(`“${sp.quip}”`));
   // A shiny's frame is the rainbow itself, 2px around the card.
-  return p.shiny ? div().relative().size_full().rounded(14).overflow_hidden().p(2).child(rainbow(CARD_W, CARD_H, [14, 14, 14, 14])).child(body) : body;
+  return p.shiny ? div().relative().w(CARD_W).h(CARD_H).flex_none().rounded(14).overflow_hidden().p(2).child(rainbow(CARD_W, CARD_H, [14, 14, 14, 14])).child(body) : body;
 }
