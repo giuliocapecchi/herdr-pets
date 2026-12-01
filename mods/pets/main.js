@@ -12,6 +12,7 @@ import { rarity } from "./sprites.js";
 import { petCard } from "./card.js";
 import { collectionPage } from "./collection-view.js";
 import { hatchStage, HATCH_STEPS } from "./hatch.js";
+import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle } from "./options.js";
 import { parseCollection, saveNew, entryId, makeRecorder, COLLECTION_PATH } from "./collection.js";
 
 const CAST_KEY = "pets.cast";
@@ -182,7 +183,25 @@ export default class Pets extends View {
         })
         .child(svg(`mods/workspace-chrome/${s.icon}.svg`).size(14).flex_none().text_color(t.muted))
         .child(div().flex_1().child(s.label))
-        .when(s.id === on, (el) => el.child(svg("mods/workspace-chrome/check.svg").size(14).flex_none().text_color(t.foreground)))));
+        .when(s.id === on, (el) => el.child(svg("mods/workspace-chrome/check.svg").size(14).flex_none().text_color(t.foreground)))))
+      // Which program each agent is: picked here, shown by every copy of the list.
+      .child(div().mx(8).my(5).h(1).bg(t.border))
+      .child(div().px(8).pt(2).pb(6).text_size(11).text_color(t.dim).child("Show the agent type"))
+      .children(AGENT_TYPE_STYLES.map((s) => h_flex()
+        .id(`type-${s.id}`)
+        .h(31)
+        .px(8)
+        .gap(9)
+        .rounded(7)
+        .items_center()
+        .text_color(t.foreground)
+        .hover((el) => el.bg(t.hover))
+        .on_click(() => {
+          setShared(AGENT_TYPE_KEY, s.id);
+          closeOverlay(props().overlay);
+        })
+        .child(div().flex_1().child(s.label))
+        .when(s.id === agentTypeStyle(shared(AGENT_TYPE_KEY)), (el) => el.child(svg("mods/workspace-chrome/check.svg").size(14).flex_none().text_color(t.foreground)))));
   }
 
   // One pet per listed agent, kept in shared state so every copy (and the card) agrees. A pet goes
@@ -485,6 +504,15 @@ export default class Pets extends View {
       if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
     }
 
+    const typeStyle = agentTypeStyle(shared(AGENT_TYPE_KEY));
+    // The program's logo in a small dark disc on the pet's corner (the "badge" style).
+    const badged = (el, a, size) => {
+      const logo = typeStyle === "badge" && el ? icon(a.program, size <= RAIL_SPRITE ? 8 : 11, t.foreground) : null;
+      if (!logo) return el;
+      const d = size <= RAIL_SPRITE ? 13 : 17;
+      return div().relative().child(el).child(div().absolute().right(-4).bottom(-3).size(d).rounded_full()
+        .bg(t.popover).border(1).border_color(t.border).flex().items_center().justify_center().child(logo));
+    };
     const row = (a, i, subs = []) => {
       const pic = icon(a.program, 16, t.foreground);
       const more = detail.get(a.address);
@@ -501,9 +529,9 @@ export default class Pets extends View {
           .justify_center()
           .when(a.focused, (el) => el.bg(t.selected))
           .hover((s) => s.bg(t.hover))
-          .tooltip(label(a))
+          .tooltip(`${label(a)} · ${a.program?.name ?? ""}`)
           .on_click(() => run("pane.focus", { pane: a.pane }))
-          .child(railPet);
+          .child(badged(railPet, a, RAIL_SPRITE));
       }
       if (collapsed) {
         return h_flex()
@@ -567,13 +595,23 @@ export default class Pets extends View {
           .when(Boolean(p), el => el.tooltip(`${p.name} · ${rarity(p.rarity)?.name ?? p.rarity}`))
           .when(!p, el => el.tooltip("An egg: it hatches when Herdr first sees this agent at work, after your first prompt"))
           .on_click((_e, cx) => { cx.stop_propagation(); if (p) this.openCard(a.address); })
-          .child(this.pet(a.address, a.status, ROW_SPRITE, pic ?? div().size(16))))
+          .child(badged(this.pet(a.address, a.status, ROW_SPRITE, pic ?? div().size(16)), a, ROW_SPRITE)))
         .child(v_flex().flex_1().min_w(0).justify_center()
-          .child(div().min_w(0).truncate().text_color(idle ? t.muted : t.foreground).child(name))
-          .when(Boolean(stars), el => el.child(div().text_size(10).line_height(12).text_color(rarity(p.rarity)?.color ?? t.dim).child(stars))))
+          .child(typeStyle === "inline"
+            ? h_flex().w_full().min_w(0).gap(6).items_center()
+              .child(icon(a.program, 13, t.muted) ?? div())
+              .child(div().flex_1().min_w(0).truncate().text_color(idle ? t.muted : t.foreground).child(name))
+            : div().min_w(0).truncate().text_color(idle ? t.muted : t.foreground).child(name))
+          // "line": the program and how long ago, under the name, with the stars after them.
+          .when(typeStyle === "line", (el) => el.child(h_flex().gap(5).items_center().text_size(11).text_color(t.dim)
+            .child(icon(a.program, 11, t.dim) ?? div())
+            .child(div().child([a.program?.name, when ? duration(now - when) : null].filter(Boolean).join(" · ")))
+            .when(Boolean(stars), (el) => el.child(div().flex_none().text_size(10).text_color(rarity(p.rarity)?.color ?? t.dim).child(stars)))))
+          .when(typeStyle !== "line" && Boolean(stars), el => el.child(div().text_size(10).line_height(12).text_color(rarity(p.rarity)?.color ?? t.dim).child(stars))))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
-        .when(this.hovered !== a.address && Boolean(when), el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
+        .when(typeStyle === "right" && this.hovered !== a.address, (el) => el.child(icon(a.program, 13, t.dim) ?? div()))
+        .when(typeStyle !== "line" && this.hovered !== a.address && Boolean(when), el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
         .child(this.status(t, a, byPriority && !isPinned));
     };
 
@@ -651,7 +689,7 @@ export default class Pets extends View {
                 .text_size(11)
                 .text_color(t.dim)
                 .hover((s) => s.text_color(t.foreground))
-                .on_click(() => openOverlay({ mod: "pets", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }))
+                .on_click(() => openOverlay({ mod: "pets", kind: "popup", width: 220, height: 300, props: { sortMenu: true } }))
                 .tooltip(`Sort agents: ${sort.label}`)
                 .child(svg(`mods/workspace-chrome/${sort.icon}.svg`).size(14)),
             )),
