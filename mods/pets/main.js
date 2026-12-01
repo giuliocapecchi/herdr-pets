@@ -214,7 +214,7 @@ export default class Pets extends View {
   }
 
   openCard(address) {
-    openOverlay({ mod: "pets", kind: "popup", width: 300, height: 430, props: { petCard: address } });
+    openOverlay({ mod: "pets", kind: "popup", width: 300, height: 480, props: { petCard: address } });
   }
 
   peek(addr) {

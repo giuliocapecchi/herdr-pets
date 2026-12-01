@@ -31,7 +31,7 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
   - **Needs you:** a red `!` bobs over its head.
   - **Done:** happy eyes and gold stars, until you look.
   - **Idle:** it falls asleep, `Zz`.
-- **Card:** click a pet to see its name, rarity, eyes, hat, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) and a line of its own ("I've already dug three tunnels through your monorepo").
+- **Card:** click a pet to see it big, in its rarity's colours, with its name, species, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) as a pentagon and a line of its own ("I've already dug three tunnels through your monorepo").
 - **Looks:** six eye styles and seven hats. Common pets go bareheaded.
 - **Rows:** each row shows the tab's name, the pet's stars from Rare up, how long ago the status changed and Herdr's status mark. In the narrow sidebar, only the pet.
 - **Kept:** a pet belongs to its agent's terminal and stays while that terminal lives, across Herdr restarts. Sub-agents with a pane get one too, with their own card.

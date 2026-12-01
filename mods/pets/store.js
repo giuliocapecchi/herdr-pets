@@ -6,14 +6,15 @@ import { toRuns } from "./runs.js";
 
 export const SPRITE_DIR = "data/pets/sprites";
 // Bump when the art changes, so old files aren't shown for new looks.
-const ART_VERSION = 6;
+const ART_VERSION = 7;
 
+// width/height: GPUI rasterizes an SVG at its declared size, so 24 would blur the 136 px card pet.
 export function toSvg(grid, dy) {
   const rects = toRuns(grid).map(({ x, y, w, c }) => {
     const fill = c.length === 9 ? `fill="${c.slice(0, 7)}" fill-opacity="${(parseInt(c.slice(7), 16) / 255).toFixed(3)}"` : `fill="${c}"`;
     return `<rect x="${x}" y="${y + dy}" width="${w}" height="1" ${fill}/>`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">${rects.join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="192" height="192" shape-rendering="crispEdges">${rects.join("")}</svg>`;
 }
 
 export const spriteKey = (pet, pose, frame) =>

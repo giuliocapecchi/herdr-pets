@@ -87,3 +87,8 @@ test("two copies writing the same new frame: the loser of the race still succeed
   const rel = await store.ensure(pet(), "work", 0);
   assert.match(rel, /\.svg$/);
 });
+
+test("toSvg declares a large size, so a big card draws the pet sharp instead of upscaling 24 px", () => {
+  const svg = toSvg([["#ffffff"]], 0);
+  assert.match(svg, /<svg[^>]* width="192" height="192"/);
+});
