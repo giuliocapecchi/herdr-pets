@@ -9,7 +9,9 @@ import { reconcile, dropPredicate, hatchedBy, validPet } from "./roll.js";
 import { petImage, poseOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
 import { rarity } from "./sprites.js";
-import { petCard } from "./card.js";
+import { petCard, POPUP_W, POPUP_H } from "./card.js";
+import { animates } from "./holo.js";
+import { FX_DIR } from "./fx.js";
 import { collectionPage } from "./collection-view.js";
 import { hatchStage, HATCH_STEPS } from "./hatch.js";
 import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle, styleFromCommand } from "./options.js";
@@ -273,7 +275,7 @@ export default class Pets extends View {
     if (!this.wanted.length || checking()) return;
     const jobs = this.wanted.splice(0);
     cx.spawn(async (cx) => {
-      const results = await Promise.allSettled(jobs.map(([p, pose, f]) => this.store.ensure(p, pose, f)));
+      const results = await Promise.allSettled(jobs.map((j) => (j.make ? this.store.ensureFile(j[3], j.make) : this.store.ensure(j[0], j[1], j[2]))));
       results.forEach((r, i) => {
         if (r.status === "fulfilled") { this.ready.add(r.value); return; }
         this.failedAt.set(jobs[i][3], Date.now());
@@ -287,6 +289,28 @@ export default class Pets extends View {
       });
       cx.notify();
     });
+  }
+
+  // An effect picture (fx.js) under data/pets/fx: its path once written, else null (and it's queued,
+  // retried after a failure like a sprite).
+  fxAt(name, make) {
+    const rel = `${FX_DIR}/${name}.svg`;
+    if (this.ready.has(rel)) return rel;
+    if (!this.asked.has(rel) || Date.now() - (this.failedAt.get(rel) ?? Infinity) > RETRY_MS) {
+      this.asked.add(rel);
+      this.failedAt.delete(rel);
+      const job = [null, null, null, rel];
+      job.make = make;
+      this.wanted.push(job);
+    }
+    return null;
+  }
+
+  // Epic motes move by time: while one is shown, redraw about 15 times a second.
+  tick(cx, pet) {
+    if (!animates(pet) || this.ticking) return;
+    this.ticking = true;
+    cx.timer.after(66, (cx) => { this.ticking = false; cx.notify(); });
   }
 
   // Every pet met goes into the collection file, once. One queue per Herdr session (globalThis is
@@ -349,7 +373,7 @@ export default class Pets extends View {
   }
 
   openCard(address) {
-    openOverlay({ mod: "pets", kind: "popup", width: 264, height: 440, frame: "none", props: { petCard: address } });
+    openOverlay({ mod: "pets", kind: "popup", width: POPUP_W, height: POPUP_H, frame: "none", props: { petCard: address } });
   }
 
   peek(addr) {
@@ -418,12 +442,15 @@ export default class Pets extends View {
       const live = new Set(agents().filter((a) => validPet(cast[a.address])).map((a) => entryId(a.address, cast[a.address])));
       const page = collectionPage({ col: this.col, error: this.colError, state: this.dex, live,
         sprite: (p, pose, size) => this.spriteAt(p, pose, size),
-        pick: (species, id) => { this.dex = { species, id }; }, close: () => closeOverlay(props().overlay) });
+        pick: (species, id) => { this.dex = { species, id }; }, close: () => closeOverlay(props().overlay),
+        fx: (name, make) => this.fxAt(name, make), shown: (pet) => this.tick(cx, pet) });
       this.writeWanted(cx);
       return page;
     }
     if (props()?.petCard) {
-      const card = petCard(t, props(), shared(CAST_KEY) ?? {}, agents(), (p, status, size) => this.sprite(p, status, size));
+      const cast = shared(CAST_KEY) ?? {};
+      const card = petCard(t, props(), cast, agents(), (p, status, size) => this.sprite(p, status, size), (name, make) => this.fxAt(name, make));
+      this.tick(cx, cast[props().petCard]);
       this.writeWanted(cx);
       return card;
     }

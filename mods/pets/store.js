@@ -43,36 +43,40 @@ export const spriteKey = (pet, pose, frame) =>
 export function makeStore({ root, read, write }) {
   const done = new Set();
   const inflight = new Map();
+  // Writes the file at rel (under root) once, from make() when it's missing or not whole.
+  function ensureFile(rel, make) {
+    if (done.has(rel)) return Promise.resolve(rel);
+    if (inflight.has(rel)) return inflight.get(rel);
+    const path = `${root}/${rel}`;
+    const job = (async () => {
+      try {
+        const old = await read(path);
+        // A file that isn't a whole drawn picture (empty, truncated) is written again over itself.
+        const whole = (t) => typeof t === "string" && t.startsWith("<svg") && t.includes("<rect") && t.endsWith("</svg>");
+        if (!whole(old)) {
+          try {
+            await write(path, make(), old);
+          } catch (e) {
+            // Another copy (the card, another window) may have written it first: that's fine.
+            if (!whole(await read(path))) throw e;
+          }
+        }
+        done.add(rel);
+        return rel;
+      } catch (e) {
+        throw new Error(`can't write ${path}: ${e?.message ?? e}`);
+      } finally {
+        inflight.delete(rel);
+      }
+    })();
+    inflight.set(rel, job);
+    return job;
+  }
   return {
     ensure(pet, pose, frame) {
-      const rel = `${SPRITE_DIR}/${spriteKey(pet, pose, frame)}.svg`;
-      if (done.has(rel)) return Promise.resolve(rel);
-      if (inflight.has(rel)) return inflight.get(rel);
-      const path = `${root}/${rel}`;
-      const job = (async () => {
-        try {
-          const old = await read(path);
-          // A file that isn't a whole drawn sprite (empty, truncated) is written again over itself.
-          const whole = (t) => typeof t === "string" && t.startsWith("<svg") && t.includes("<rect") && t.endsWith("</svg>");
-          if (!whole(old)) {
-            const { grid, dy } = art(pet, pose, frame);
-            try {
-              await write(path, toSvg(grid, dy), old);
-            } catch (e) {
-              // Another copy (the card, another window) may have written it first: that's fine.
-              if (!whole(await read(path))) throw e;
-            }
-          }
-          done.add(rel);
-          return rel;
-        } catch (e) {
-          throw new Error(`can't write ${path}: ${e?.message ?? e}`);
-        } finally {
-          inflight.delete(rel);
-        }
-      })();
-      inflight.set(rel, job);
-      return job;
+      return ensureFile(`${SPRITE_DIR}/${spriteKey(pet, pose, frame)}.svg`, () => { const { grid, dy } = art(pet, pose, frame); return toSvg(grid, dy); });
     },
+    // Any other picture (the rarity effects), under its own relative path.
+    ensureFile,
   };
 }

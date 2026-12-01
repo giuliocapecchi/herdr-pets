@@ -33,10 +33,13 @@ opens its card.
   stops), and behind the pet the rainbow at 30% plus a layer of diagonal light (`Background.pattern_slash`)
   sliding left and right with `.loop("left")`; the pet and the pills stay on top.
 - **Rarity effects** behind the pet, in the card and the collection's panel only (they animate while
-  open): Epic, an aura that breathes (opacity loop) and five motes drifting up and down (top and opacity
-  loops); Legendary, slow beams (`pattern_slash` sliding with `.loop("left")`) and six sparkles
-  twinkling at different rates; shiny adds the rainbow and its sheen, and its motes and sparkles take
-  the rainbow's colours. Common to Rare stay still.
+  open), drawn as SVG pictures (`fx.js`, written once under `data/pets/fx/` like the sprites) because
+  GPUI paints no radial or many-stop diagonal gradients and doesn't clip painted layers to rounded
+  corners: Uncommon and up, a soft round light (breathing on an Epic); Epic, five motes rising and
+  fading, moved by a 66 ms redraw while shown; Legendary, wide soft gold beams cross-fading between two
+  positions and six twinkling sparkles; shiny, a diagonal rainbow with fine light lines, shimmering
+  the same way, and rainbow motes and sparkles. Around the card, from Uncommon up, a blurred light in
+  the rarity's colour (the rainbow for a shiny); the popup is 292×468 to hold it.
 - **Collection** (980×640 dialog, frameless; `✦` in the list header and the palette entry `pets.collection`
   in `mod.json`): the 18 species in a 6×3 grid of 96px tiles (pets at 48px). A met species wears its best pet's rarity
   palette (rarity, then shiny, then stat total), shiny ones in a rainbow frame, with `★…  ×N`; one not

@@ -136,3 +136,13 @@ test("a sprite file that isn't a drawn sprite (empty, truncated) is written agai
     assert.match(files.get(path(rel)), /<rect [^>]+\/><\/svg>$/, JSON.stringify(broken));
   }
 });
+
+test("ensureFile writes any picture once, under its own path", async () => {
+  const files = new Map(); let writes = 0;
+  const store = makeStore({ root: "/h", read: async (p) => files.get(p) ?? null, write: async (p, t) => { writes++; files.set(p, t); return null; } });
+  const pic = '<svg><rect width="1" height="1"/></svg>';
+  assert.equal(await store.ensureFile("data/pets/fx/a.svg", () => pic), "data/pets/fx/a.svg");
+  await store.ensureFile("data/pets/fx/a.svg", () => pic);
+  assert.equal(writes, 1);
+  assert.equal(files.get("/h/data/pets/fx/a.svg"), pic);
+});

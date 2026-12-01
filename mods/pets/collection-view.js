@@ -16,7 +16,8 @@ const stars = (e) => "★".repeat(rarity(e.rarity).stars) + (e.shiny ? "  ✦ sh
 // state: { species, id } chosen (id: the encounter, null for the best); sprite(pet, pose, size) →
 // element or null; pick(species, id);
 // live: ids of pets whose agent is still running; error: why the file couldn't be read, if so.
-export function collectionPage({ col, error, state, sprite, pick, live, close }) {
+// fx(name, make): an effect picture's path or null (holo.js); shown(pet): told which pet the panel shows.
+export function collectionPage({ col, error, state, sprite, pick, live, close, fx, shown }) {
   if (error) {
     return v_flex().size_full().bg(BG).border(1).border_color(LINE).rounded(16).p(24).gap(8).text_color(INK)
       .child(div().text_size(20).font_weight(800).child("Collection"))
@@ -68,11 +69,11 @@ export function collectionPage({ col, error, state, sprite, pick, live, close })
 
   return h_flex().relative().size_full().bg(BG).border(1).border_color(LINE).rounded(16).overflow_hidden()
     .child(left)
-    .child(panel(species.get(chosen), SPECIES.find((s) => s.id === chosen), state, sprite, pick, live))
+    .child(panel(species.get(chosen), SPECIES.find((s) => s.id === chosen), state, sprite, pick, live, fx, shown))
     .child(closeButton("dex-close", close));
 }
 
-function panel(s, sp, state, sprite, pick, live) {
+function panel(s, sp, state, sprite, pick, live, fx, shown) {
   const box = v_flex().w(PANEL_W).flex_none().h_full().border_l(1).border_color(LINE);
   if (!s) {
     return box.bg("#1f222c")
@@ -86,9 +87,10 @@ function panel(s, sp, state, sprite, pick, live) {
   const chosen = state.species === sp.id && state.id ? s.met.findIndex((e) => e.id === state.id) : -1;
   const index = chosen >= 0 ? chosen : s.met.indexOf(s.best);
   const p = s.met[index], r = rarity(p.rarity), c = r.card;
+  shown?.(p);
   const hero = div().relative().h(HERO_H).w_full().flex_none().overflow_hidden().border_b(2).border_color(r.color)
     .child(div().absolute().top(0).left(0).size_full().child(window.paint_path(rounded(0, HERO_W, HERO_H, [0, 15, 0, 0]), Background.linear_gradient(180, c.light, c.hero)).size_full()))
-    .children(heroFx(p, r, HERO_W, HERO_H, [0, 15, 0, 0]))
+    .children(heroFx(p, r, HERO_W, HERO_H, [0, 15, 0, 0], fx, Date.now()))
     .child(h_flex().relative().size_full().justify_center().items_center().child(sprite(p, "done", 120) ?? div()))
     .child(div().absolute().top(12).left(12).px(10).py(3).rounded_full().bg(r.color).text_color(c.bg).text_size(12).font_weight(800).child("★".repeat(r.stars)))
     .when(p.shiny, (el) => el.child(div().absolute().top(12).right(46).px(10).py(3).rounded_full().bg("#fff3c4").text_color("#22163a").text_size(11).font_weight(800).child("✦ shiny")));
