@@ -122,6 +122,8 @@ Your backups in `backups/pets-*` stay; move one back to restore what an install 
 
 Each look and pose is drawn once and kept in `~/.config/herdr-app/data/pets/sprites/`, about 6.5 KB per frame. Herdr mods can't delete files, so the folder only grows; delete it whenever you like and restart Herdr, and the pets you see are drawn again. If a sprite can't be written, the row shows the program icon, Herdr shows one error, and the sprite is tried again on a later redraw (within about a minute and a half).
 
+Your collection is `~/.config/herdr-app/data/pets/collection.json`, a few hundred bytes per pet. Deleting the sprites keeps it; the uninstall above removes it too, so copy that file first if you want your pets back later.
+
 ## Editing the art
 
 Species are shapes on a 24x24 grid in `mods/pets/sprites.js`, outlined and shaded automatically; hats, eyes and poses are layered on top. After a change:
