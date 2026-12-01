@@ -5,11 +5,11 @@ import { div, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { SPECIES, RARITIES, rarity } from "./sprites.js";
 import { bySpecies, summary, better } from "./collection.js";
-import { rainbow, sheen } from "./holo.js";
+import { rainbow, sheen, rounded } from "./holo.js";
 
-const PANEL_W = 300, HERO_H = 170, TILE_W = 96, COLS = 6;
+// The panel is 299 wide inside its left border; its hero meets the page's 15px inner corner.
+const PANEL_W = 300, HERO_W = 299, HERO_H = 170, TILE_W = 96, TILE_H = 116, COLS = 6;
 const BG = "#171922", LINE = "#2c3040", INK = "#e8eaf2", DIM = "#a9b1c2", NOT_MET = "#7c8496";
-const RECT = () => PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("100%", "100%").line_to("0%", "100%").close().build();
 const day = (iso) => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const stars = (e) => "★".repeat(rarity(e.rarity).stars) + (e.shiny ? "  ✦ shiny" : "");
 
@@ -29,7 +29,7 @@ export function collectionPage({ col, error, state, sprite, pick, live }) {
 
   const tile = (sp) => {
     const s = species.get(sp.id), on = sp.id === chosen;
-    const base = v_flex().id(`dex-${sp.id}`).w(TILE_W).h(116).items_center().justify_center().gap(2).rounded(12).cursor_pointer()
+    const base = v_flex().id(`dex-${sp.id}`).w(TILE_W).h(TILE_H).items_center().justify_center().gap(2).rounded(12).cursor_pointer()
       .on_click((_e, cx) => { pick(sp.id, 0); cx.notify(); });
     if (!s) {
       const shadow = { species: sp.id, rarity: "common", eyes: "dot", hat: null, shiny: false };
@@ -45,7 +45,7 @@ export function collectionPage({ col, error, state, sprite, pick, live }) {
       .child(div().text_size(12).font_weight(700).child(sp.name))
       .child(div().text_size(10).text_color(r.color).child(`${"★".repeat(r.stars)}${s.best.shiny ? " ✦" : ""}  ×${s.count}`));
     // A shiny's tile sits in a rainbow frame, thicker when chosen.
-    return s.best.shiny ? div().relative().rounded(14).overflow_hidden().p(on ? 3 : 2).child(rainbow()).child(inner.relative().w(TILE_W - (on ? 6 : 4))) : inner;
+    return s.best.shiny ? div().relative().w(TILE_W).h(TILE_H).rounded(14).p(on ? 3 : 2).child(rainbow(TILE_W, TILE_H, [14, 14, 14, 14])).child(inner.relative().size_full()) : inner;
   };
 
   const rows = [];
@@ -83,8 +83,8 @@ function panel(s, sp, state, sprite, pick, live) {
   const index = state.species === sp.id ? Math.min(state.index ?? 0, s.met.length - 1) : s.met.indexOf(s.best);
   const p = s.met[index], r = rarity(p.rarity), c = r.card;
   const hero = div().relative().h(HERO_H).w_full().flex_none().overflow_hidden().border_b(2).border_color(r.color)
-    .child(div().absolute().top(0).left(0).size_full().child(window.paint_path(RECT(), Background.linear_gradient(180, c.light, c.hero)).size_full()))
-    .when(p.shiny, (el) => el.child(rainbow(0.3)).child(sheen(PANEL_W, HERO_H)))
+    .child(div().absolute().top(0).left(0).size_full().child(window.paint_path(rounded(0, HERO_W, HERO_H, [0, 15, 0, 0]), Background.linear_gradient(180, c.light, c.hero)).size_full()))
+    .when(p.shiny, (el) => el.child(rainbow(HERO_W, HERO_H, [0, 15, 0, 0], 0.3)).child(sheen(HERO_W, HERO_H, 15)))
     .child(h_flex().relative().size_full().justify_center().items_center().child(sprite(p, "done", 128) ?? div()))
     .child(div().absolute().top(12).left(12).px(10).py(3).rounded_full().bg(r.color).text_color(c.bg).text_size(12).font_weight(800).child("★".repeat(r.stars)))
     .when(p.shiny, (el) => el.child(div().absolute().top(12).right(12).px(10).py(3).rounded_full().bg("#fff3c4").text_color("#22163a").text_size(11).font_weight(800).child("✦ shiny")));

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toSvg, spriteKey, makeStore } from "../store.js";
+import { toSvg, spriteKey, makeStore, framesOf } from "../store.js";
 import { compose } from "../sprites.js";
 
 const pet = (over = {}) => ({ species: "cat", rarity: "rare", eyes: "dot", hat: "crown", shiny: false, name: "Tofu", stats: [1, 2, 3, 4, 5], ...over });
@@ -106,4 +106,10 @@ test("the shadow pose is the pet's outline in one grey, for species not met yet"
   const svg = files.get(`/h/${rel}`);
   const area = [...svg.matchAll(/width="(\d+)" height="1"/g)].reduce((n, m) => n + Number(m[1]), 0);
   assert.equal(area, painted);
+});
+
+test("only working and needs-you pets have two frames; every other pose, the shadow too, is one still image", () => {
+  assert.deepEqual(framesOf("work"), [0, 1]);
+  assert.deepEqual(framesOf("blocked"), [0, 1]);
+  for (const pose of ["idle", "done", "shadow", "plain"]) assert.deepEqual(framesOf(pose), [0], pose);
 });
