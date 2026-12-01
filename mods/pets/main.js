@@ -11,6 +11,7 @@ import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
 import { rarity } from "./sprites.js";
 import { petCard } from "./card.js";
 import { collectionPage } from "./collection-view.js";
+import { hatchStage, HATCH_STEPS } from "./hatch.js";
 import { parseCollection, saveNew, entryId, COLLECTION_PATH } from "./collection.js";
 
 const CAST_KEY = "pets.cast";
@@ -115,6 +116,9 @@ export default class Pets extends View {
     }
     this.folded = new Set();
     this.recorded = new Set();
+    // Listed agents showing an egg in the last render, and pets hatching now (address → start, ms).
+    this.eggs = new Set();
+    this.hatching = new Map();
     // "pets.collection" from the command palette (mod.json) opens the collection.
     cx.spawn(async () => { for (;;) { if ((await nextCommand()) === "collection") this.openCollection(); } });
     // Each agent's last state and when it changed (ms), kept across restarts.
@@ -200,12 +204,34 @@ export default class Pets extends View {
     return null;
   }
 
-  // The pet for an address; an egg for a listed agent that hasn't had a prompt yet; else `fallback`
-  // (also while the frames aren't written yet).
+  // An egg that got its pet in this render starts hatching; redraws at each stage's start.
+  hatch(list, cx) {
+    const now = Date.now();
+    for (const a of list) {
+      if (!this.eggs.has(a.address) || !this.cast[a.address] || this.hatching.has(a.address)) continue;
+      this.hatching.set(a.address, now);
+      for (const ms of HATCH_STEPS) cx.timer.after(ms, (cx) => cx.notify());
+    }
+    this.eggs = new Set(list.filter((a) => !this.cast[a.address]).map((a) => a.address));
+  }
+
+  // The pet for an address; while it hatches, the egg wobbling, cracking and bursting; an egg for a
+  // listed agent that hasn't had a prompt yet; else `fallback` (also while frames aren't written).
   pet(address, status, size, fallback) {
     const p = this.cast?.[address];
+    const start = this.hatching?.get(address);
+    if (p && start !== undefined) {
+      const stage = hatchStage(Date.now() - start);
+      if (stage) {
+        const egg = this.spriteAt(EGG, stage === "wobble" ? "egg" : `egg-${stage}`, size);
+        if (egg) return stage === "wobble" ? div().relative().child(egg).loop("left", { from: -1.5, to: 1.5, period: 180 }) : egg;
+      } else this.hatching.delete(address);
+    }
     if (p) return this.sprite(p, status, size) || fallback;
-    return (this.listed?.has(address) && this.spriteAt(EGG, "egg", size)) || fallback;
+    if (!this.listed?.has(address)) return fallback;
+    // Write the hatching frames now, so the first prompt can play them at once.
+    this.spriteAt(EGG, "egg-crack", size); this.spriteAt(EGG, "egg-burst", size);
+    return this.spriteAt(EGG, "egg", size) || fallback;
   }
 
   // Writes the frames asked for in this render; a frame that can't be written stays the program
@@ -362,6 +388,7 @@ export default class Pets extends View {
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     const all = terminals();
     this.cast = this.castFor(list, all);
+    this.hatch(list, cx);
     this.record(list, cx);
     const shown = focused()?.agent;
     const now = Date.now();

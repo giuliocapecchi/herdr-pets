@@ -120,3 +120,19 @@ test("the egg is a 24×24 shape with an outline, shown until a pet hatches", () 
   assert.ok(cells.length > 150, `${cells.length} painted`);
   assert.ok(cells.includes("#1b1d2a"), "outlined in ink");
 });
+
+test("the egg is pear-shaped: narrow near the top, wide and round below the middle", () => {
+  const g = eggGrid(), width = (y) => g[y].filter((c) => c && c !== "#1b1d2a").length;
+  assert.ok(width(5) <= 8, `row 5: ${width(5)}`);
+  assert.ok(width(16) >= 14, `row 16: ${width(16)}`);
+  assert.ok(g.flat().includes("#e0a96d"), "its spots");
+});
+
+test("hatching art: the cracked egg adds a crack; the burst keeps the bottom shell and throws sparkles", () => {
+  const ink = (g) => g.flat().filter((c) => c === "#1b1d2a").length;
+  const whole = eggGrid(), cracked = eggGrid("crack"), burst = eggGrid("burst");
+  assert.ok(ink(cracked) > ink(whole) + 6, "a visible crack");
+  const shellAbove = (g) => g.slice(0, 11).flat().filter((c) => c === "#fbf3e2").length;
+  assert.ok(shellAbove(burst) < shellAbove(whole) / 3, "the top of the shell is gone");
+  assert.ok(burst.flat().includes("#ffe27a"), "sparkles");
+});

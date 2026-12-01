@@ -149,20 +149,41 @@ function raster(sp) {
   return (RASTER[sp.id] = { g, top });
 }
 
-// The egg an agent shows until its first prompt: cream, speckled, outlined in ink, shaded on the right.
-export function eggGrid() {
-  // An ellipse whose half-width narrows towards the top: an egg.
+// The egg an agent shows until its first prompt: pear-shaped (narrow top, round belly), cream with
+// three amber spots and a highlight, shaded on the right and the bottom, outlined in ink.
+// stage: "whole", "crack" (a zigzag crack across) or "burst" (the top gone: the bottom half of the
+// shell with a jagged rim, two flying pieces and sparkles), for the hatching.
+export function eggGrid(stage = "whole") {
+  const TOP = 3, BOTTOM = 21, W = 7.6, TAPER = 0.55, CY = (TOP + BOTTOM) / 2, RY = (BOTTOM - TOP) / 2;
   const inside = (x, y) => {
-    const dy = (y + 0.5 - 13) / 9.5, rx = 7.5 * (1 - 0.16 * Math.max(0, -dy));
-    return ((x + 0.5 - 12) / rx) ** 2 + dy ** 2 <= 1;
+    const t = (y + 0.5 - CY) / RY;
+    if (t < -1 || t > 1) return false;
+    return Math.abs(x + 0.5 - 12) <= W * Math.sqrt(1 - t * t) * (1 + TAPER * 0.55 * t);
   };
-  const SPOTS = [[9, 9], [10, 9], [14, 12], [15, 12], [15, 13], [8, 16], [9, 16], [13, 18], [14, 18]];
-  return Array.from({ length: 24 }, (_, y) => Array.from({ length: 24 }, (_, x) => {
+  const SPOTS = [[10, 9], [11, 9], [14, 13], [15, 13], [9, 16], [10, 16]];
+  const g = Array.from({ length: 24 }, (_, y) => Array.from({ length: 24 }, (_, x) => {
     if (!inside(x, y)) return [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => inside(x + dx, y + dy)) ? INK : null;
-    if (SPOTS.some(([sx, sy]) => sx === x && sy === y)) return "#8cc79a";
-    if (x === 9 && y >= 7 && y <= 9) return "#ffffff";
-    return x >= 15 || y >= 20 ? "#d9caa3" : "#f4ead2";
+    if (SPOTS.some(([sx, sy]) => sx === x && sy === y)) return "#e0a96d";
+    if ((x === 9 && y >= 6 && y <= 8) || (x === 10 && y === 5)) return "#ffffff";
+    return x >= 15 || y >= 20 ? "#e6d6b4" : "#fbf3e2";
   }));
+  // The crack: a zigzag across the middle, rows 10 to 12.
+  const CRACK = (x) => [12, 11, 10, 11][x % 4];
+  if (stage === "crack") {
+    for (let x = 5; x <= 18; x++) if (g[CRACK(x)][x] && g[CRACK(x)][x] !== INK) g[CRACK(x)][x] = INK;
+    return g;
+  }
+  if (stage === "burst") {
+    // Everything above the crack goes; the rim below it is drawn in ink.
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (y < CRACK(x)) g[y][x] = null;
+    for (let x = 5; x <= 18; x++) if (g[CRACK(x)][x]) g[CRACK(x)][x] = INK;
+    const put = (cells, c) => cells.forEach(([x, y]) => { g[y][x] = c; });
+    put([[4, 5], [5, 5], [4, 6], [5, 6]], "#fbf3e2"); put([[3, 5], [3, 6], [4, 4], [5, 4], [6, 5], [6, 6], [4, 7], [5, 7]], INK);
+    put([[18, 3], [19, 3], [18, 4], [19, 4]], "#e6d6b4"); put([[17, 3], [17, 4], [18, 2], [19, 2], [20, 3], [20, 4], [18, 5], [19, 5]], INK);
+    put([[11, 2], [10, 3], [11, 3], [12, 3], [11, 4], [2, 10], [21, 8]], "#ffe27a");
+    return g;
+  }
+  return g;
 }
 
 // The pet in a pose (done and idle are one still frame), as a 24×24 grid of colours (null = transparent) and a vertical offset:
