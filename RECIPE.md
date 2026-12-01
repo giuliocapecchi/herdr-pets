@@ -28,7 +28,7 @@ opens its card.
 
 - **working**: the pet hops one pixel every 800ms, with a sweat drop on the up frame and motion lines on
   the down frame.
-- **blocked**: a red `!` in the top-right corner, as one still image (no blinking).
+- **blocked**: a red `!` in the top-right corner that bobs one pixel up and down (700ms); it never changes colour or blinks.
 - **done**: happy eyes and gold stars that swap corners (1200ms).
 - **idle**: asleep: shut eyes and a `Zz` in the top-right corner, as one still image (no animation).
 - A new agent rolls a species among those the live agents use least, so species don't repeat until all

@@ -209,9 +209,10 @@ export function compose(pet, pose, frame) {
     if (!odd) { dy = -1; put(sp.hatX + 5, top + 1, "#7fd3ff"); put(sp.hatX + 5, top + 2, "#7fd3ff"); }
     else for (const [x, y] of [[0, 14], [1, 14], [0, 17], [1, 17], [2, 17]]) put(x, y, "#9aa3b4");
   } else if (pose === "blocked") {
-    const c = "#ff4d4d"; // still: a blinking ! nags
-    for (let y = 1; y <= 4; y++) { set(21, y, c); set(22, y, c); }
-    set(21, 6, c); set(22, 6, c);
+    // A red ! that bobs one pixel: it moves, it doesn't blink.
+    const c = "#ff4d4d", y0 = odd ? 2 : 1;
+    for (let y = y0; y < y0 + 4; y++) { set(21, y, c); set(22, y, c); }
+    set(21, y0 + 5, c); set(22, y0 + 5, c);
   } else if (pose === "done") {
     if (odd) { plus(3, 5, "#ffcf33", "#fff6b0"); plus(20, 9, "#ffcf33", "#fff6b0"); }
     else { plus(20, 4, "#ffcf33", "#fff6b0"); plus(3, 11, "#ffcf33", "#fff6b0"); }

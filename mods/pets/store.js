@@ -6,7 +6,7 @@ import { toRuns } from "./runs.js";
 
 export const SPRITE_DIR = "data/pets/sprites";
 // Bump when the art changes, so old files aren't shown for new looks.
-const ART_VERSION = 5;
+const ART_VERSION = 6;
 
 export function toSvg(grid, dy) {
   const rects = toRuns(grid).map(({ x, y, w, c }) => {
