@@ -47,10 +47,12 @@ test("idle is still: frame 1 equals frame 0", () => {
   assert.deepEqual(compose(pet(), "idle", 1).grid, compose(pet(), "idle", 0).grid);
 });
 
-test("blocked is still: a red ! that doesn't blink", () => {
+test("blocked: the red ! bobs one pixel between frames, without changing colour", () => {
   const a = compose(pet(), "blocked", 0).grid, b = compose(pet(), "blocked", 1).grid;
-  assert.deepEqual(b, a);
-  assert.equal(a[2][21], "#ff4d4d");
+  const bang = (g) => g.map((row, y) => [y, row[21]]).filter(([, c]) => c === "#ff4d4d").map(([y]) => y);
+  assert.ok(bang(a).length > 0);
+  assert.deepEqual(bang(b), bang(a).map((y) => y + 1));
+  for (const g of [a, b]) assert.ok(!g.some((row) => row.includes("#ff8a3d")), "no orange frame");
 });
 
 test("work frame 0 hops up one pixel, frame 1 stays down", () => {
