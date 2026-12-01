@@ -29,7 +29,7 @@ opens its card.
 - **working**: the pet hops one pixel every 800ms, with a sweat drop on the up frame and motion lines on
   the down frame.
 - **blocked**: a red `!` in the top-right corner that bobs one pixel up and down (700ms); it never changes colour or blinks.
-- **done**: happy eyes and gold stars that swap corners (1200ms).
+- **done**: happy eyes and gold stars, as one still image (done can last for hours).
 - **idle**: asleep: shut eyes and a `Zz` in the top-right corner, as one still image (no animation).
 - A new agent rolls a species among those the live agents use least, so species don't repeat until all
   18 are out. Its pet is kept in shared state `pets.cast` by terminal address and dropped when the
@@ -52,12 +52,16 @@ opens its card.
 
 ## Watch out
 
-- Mods can't write with `fs/promises` (no write grant); `writeTextFile` from `herdr` works and creates
-  folders. Don't write under `mods/`: every file there hot-reloads the mod.
+- On Herdr 0.1.18, writing with `fs/promises` from a mod failed ("outside every granted write root"),
+  even though AGENTS.md lists it; `writeTextFile` from `herdr` works and creates folders. Don't write under `mods/`: every file there hot-reloads the mod.
 - Drawing sprites as native per-pixel `div`s works but costs about 30 points of CPU with a handful of
-  agents, because loops redraw the window every frame. Use images, and keep idle pets still.
+  agents, because loops redraw the window every frame. Use images, and keep idle and done pets still
+  (only working and needs-you pets loop).
 - `herdr-app check` ends before async work finishes: test writes in a live pane.
-- Mods can't delete files, so `data/pets/sprites/` only grows (about 6.5 KB per frame); it is a cache.
+- Mods can't delete files, so `data/pets/sprites/` only grows (about 6.5 KB per frame); it is a cache
+  (a running copy remembers what it wrote, so deleting it takes a restart).
+- A pet is dropped only when its agent isn't listed, its terminal is gone and its machine has
+  answered (`machines()` layout `ready`): otherwise remote pets would be re-rolled at every start.
 
 ## Done when
 

@@ -53,14 +53,19 @@ export function validPet(p) {
     && Number.isInteger(p.peak) && Number.isInteger(p.dump);
 }
 
-// The cast after this render: dead agents' pets go (unless alive is null: terminals not known yet,
-// right after a start), listed agents without a valid pet get one. rerolled names the addresses whose
-// stored pet was unreadable.
-export function reconcile(stored, agents, alive, rnd) {
-  const cast = { ...stored };
+// The cast after this render. canDrop(address) says whether a pet whose agent isn't listed may go
+// (its terminal ended and its machine is known); null means nothing may go yet, as right after a
+// start. A listed agent always keeps its pet. Listed agents without a valid pet get one; rerolled
+// names the addresses whose stored pet was unreadable, corrupt says the whole stored cast was.
+export function reconcile(stored, agents, canDrop, rnd) {
+  const corrupt = stored !== null && stored !== undefined && (typeof stored !== "object" || Array.isArray(stored));
+  const cast = corrupt || !stored ? {} : { ...stored };
+  const listed = new Set(agents);
   const rerolled = [];
-  let changed = false;
-  if (alive) for (const address of Object.keys(cast)) if (!alive.has(address)) { delete cast[address]; changed = true; }
+  let changed = corrupt;
+  if (canDrop) for (const address of Object.keys(cast)) {
+    if (!listed.has(address) && canDrop(address)) { delete cast[address]; changed = true; }
+  }
   for (const address of agents) {
     if (validPet(cast[address])) continue;
     if (cast[address] !== undefined) rerolled.push(address);
@@ -68,5 +73,5 @@ export function reconcile(stored, agents, alive, rnd) {
     cast[address] = rollPet(rnd, used);
     changed = true;
   }
-  return { cast, changed, rerolled };
+  return { cast, changed, rerolled, corrupt };
 }

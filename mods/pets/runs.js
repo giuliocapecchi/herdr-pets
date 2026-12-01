@@ -1,5 +1,4 @@
-// A sprite grid as horizontal runs of one colour, so the mod draws a few dozen native blocks per
-// frame instead of one per pixel. Herdr mods can't write image files, so sprites are drawn natively.
+// A sprite grid as horizontal runs of one colour: the <rect>s of a sprite's SVG.
 export function toRuns(grid) {
   const runs = [];
   grid.forEach((row, y) => {

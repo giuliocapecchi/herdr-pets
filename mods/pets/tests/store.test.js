@@ -77,3 +77,13 @@ test("a failed write rejects with the path and reason, and can be retried", asyn
   await assert.rejects(store.ensure(pet(), "idle", 0));
   assert.equal(fs.writes.length, 2);
 });
+
+test("two copies writing the same new frame: the loser of the race still succeeds", async () => {
+  const fs = memFs();
+  // The other copy writes between our read and our write, so ours is stale.
+  let raced = false;
+  const read = async (p) => { const v = await fs.read(p); if (!raced) { raced = true; await fs.write(p, "<svg/>", null); } return v; };
+  const store = makeStore({ root: "/r", read, write: fs.write });
+  const rel = await store.ensure(pet(), "work", 0);
+  assert.match(rel, /\.svg$/);
+});

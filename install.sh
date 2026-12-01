@@ -24,18 +24,28 @@ keep_aside() {
 }
 
 echo "Installing Herdr Pets into $HERDR_HOME"
+# Build the mod next to its place, then move it in at once: Herdr hot-reloads mods/, and a
+# half-copied folder would load. Only the mod's own files go: no tests, no editor leftovers.
+STAGE="$HERDR_HOME/.pets-install-$STAMP"
+mkdir -p "$STAGE"
+trap 'rm -rf "$STAGE"' EXIT
+cp "$REPO"/mods/pets/*.js "$REPO/mods/pets/mod.json" "$STAGE/"
 keep_aside "mods/pets"
-mkdir -p "$HERDR_HOME/mods/pets"
-# The tests stay in the repo: they need node, the mod doesn't.
-(cd "$REPO/mods/pets" && find . -path ./tests -prune -o -type f -print | while read -r f; do
-  mkdir -p "$HERDR_HOME/mods/pets/$(dirname "$f")"; cp "$f" "$HERDR_HOME/mods/pets/$f"; done)
+mv "$STAGE" "$HERDR_HOME/mods/pets"
 for file in pets.json pets.svg; do
   keep_aside "layouts/$file"
   cp "$REPO/layouts/$file" "$HERDR_HOME/layouts/$file"
 done
 
 if command -v herdr-app >/dev/null; then
-  (cd "$HERDR_HOME" && herdr-app check mods/pets) || fail "mods/pets did not load; see the message above."
+  if ! (cd "$HERDR_HOME" && herdr-app check mods/pets); then
+    # Put the previous version back, if there was one, so Herdr keeps working.
+    if [ -d "$BACKUP/mods/pets" ]; then
+      rm -rf "$HERDR_HOME/mods/pets" && mv "$BACKUP/mods/pets" "$HERDR_HOME/mods/pets"
+      fail "mods/pets did not load (see above); restored the previous version."
+    fi
+    fail "mods/pets did not load; see the message above."
+  fi
 else
   echo "  herdr-app isn't on PATH: skipped the check."
 fi

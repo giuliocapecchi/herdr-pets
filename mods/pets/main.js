@@ -4,7 +4,7 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, notify, appHome, readTextFile, writeTextFile, checking } from "herdr";
+import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, notify, machines, appHome, readTextFile, writeTextFile, checking } from "herdr";
 import { reconcile } from "./roll.js";
 import { petImage, poseOf, framesOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR } from "./store.js";
@@ -185,10 +185,17 @@ export default class Pets extends View {
         .when(s.id === on, (el) => el.child(svg("mods/workspace-chrome/check.svg").size(14).flex_none().text_color(t.foreground)))));
   }
 
-  // One pet per listed agent, kept in shared state so every copy (and the card) agrees.
+  // One pet per listed agent, kept in shared state so every copy (and the card) agrees. A pet goes
+  // only when its terminal is gone and its machine has answered: right after a start, and while a
+  // remote machine is still loading or unreachable, every pet stays.
   castFor(list, all) {
-    const alive = all.length ? new Set(all.filter((t) => t.state === "live").map((t) => t.address)) : null;
-    const r = reconcile(shared(CAST_KEY) ?? {}, list.map((a) => a.address), alive, Math.random);
+    const live = new Set(all.filter((t) => t.state === "live").map((t) => t.address));
+    const ready = new Set(machines().filter((m) => m.layout === "ready").map((m) => m.name ?? ""));
+    ready.add("");
+    const machineOf = (address) => (address.includes("/") ? address.split("/")[0] : "");
+    const canDrop = all.length ? (address) => !live.has(address) && ready.has(machineOf(address)) : null;
+    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), canDrop, Math.random);
+    if (r.corrupt) console.warn("pets: the stored pets weren't readable; every agent rolled a new one");
     for (const a of r.rerolled) console.warn(`pets: the stored pet for ${a} was unreadable; rolled a new one`);
     if (r.changed) setShared(CAST_KEY, r.cast);
     return r.cast;
@@ -224,8 +231,9 @@ export default class Pets extends View {
         this.failedAt.set(jobs[i][3], Date.now());
         const why = r.reason?.message ?? String(r.reason);
         console.error(`pets: ${why}`);
-        if (!this.toasted) {
-          this.toasted = true;
+        // Once per Herdr session, not per copy: every card and layout switch is a new copy.
+        if (!globalThis.__petsToasted) {
+          globalThis.__petsToasted = true;
           notify({ title: "Pets", body: `Can't save pet sprites (${why}). Agents show their program icon instead.`, level: "error" });
         }
       });
@@ -274,7 +282,7 @@ export default class Pets extends View {
       .children(s.lines.map(l => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
         .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
         .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
-      .when(Boolean(pic) || Boolean(this.cast?.[k.address]), el => el.child(div().mr(8).child(this.pet(k.address, st, SUB_SPRITE, pic))))
+      .when(Boolean(pic) || Boolean(this.cast?.[k.address]), el => el.child(div().mr(8).child(this.pet(k.address, st, SUB_SPRITE, pic ?? div().size(14)))))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
       .child(this.status(t, { status: st }, compact));
   }
@@ -433,13 +441,11 @@ export default class Pets extends View {
           cx.notify();
         })
         .child(svg(`mods/workspace-chrome/${isPinned ? "pin-off" : "pin"}.svg`).size(13));
-      // Under a space header the space goes without saying; an automatic tab number says nothing.
-      // Without a space header above (priority, pinned) the row names its space.
-      const full = byPriority || isPinned;
       // The row leads with the tab's name (or the agent's own title when the
       // tab is unnamed, e.g. "ingestion"); the machine label (`vps/t7` -> "vps") is dropped.
       const tabName = /^\d+$/.test(label(a)) ? null : label(a);
-      const name = tabName || a.program?.name || a.space_name || label(a);
+      // Two unnamed tabs of one space fall back to their number ("1", "2") before the program name.
+      const name = tabName || more || a.program?.name || a.space_name || label(a);
       const p = this.cast?.[a.address];
       const stars = p && rarity(p.rarity)?.stars >= 3 ? "★".repeat(rarity(p.rarity).stars) + (p.shiny ? " ✦" : "") : p?.shiny ? "✦" : null;
       return h_flex()

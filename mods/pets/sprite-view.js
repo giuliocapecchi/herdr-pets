@@ -4,13 +4,14 @@ import { div, image } from "gpui-kit";
 // Loops only ease; swinging far past 0..1 makes the opacity cross over in about one frame, a crisp swap.
 const SWAP_LOW = -6;
 const SWAP_HIGH = 7;
-const PERIOD = { work: 800, blocked: 700, done: 1200 };
+const PERIOD = { work: 800, blocked: 700 };
 
 export const poseOf = (status) => status === "working" ? "work" : status === "blocked" ? "blocked" : status === "done" ? "done" : "idle";
 
 // frames: the two image paths (relative to the app home) of the pose.
-// A sleeping pet is one still image: no loop, so idle rows never keep the window redrawing.
-export const framesOf = (pose) => pose === "idle" ? [0] : [0, 1];
+// Idle and done can last for hours, so those pets are one still image: a loop redraws the whole
+// window about 30 times a second while it's shown. Working and needs-you pets move.
+export const framesOf = (pose) => pose === "idle" || pose === "done" ? [0] : [0, 1];
 export function petImage(frames, pose, size) {
   const still = (path) => image(path).w(size).h(size).flex_none();
   if (frames.length === 1) return still(frames[0]);
