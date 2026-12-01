@@ -5,9 +5,9 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, notify, machines, appHome, readTextFile, writeTextFile, checking, nextCommand } from "herdr";
-import { reconcile, dropPredicate } from "./roll.js";
+import { reconcile, dropPredicate, hatchedBy } from "./roll.js";
 import { petImage, poseOf } from "./sprite-view.js";
-import { makeStore, spriteKey, SPRITE_DIR, framesOf } from "./store.js";
+import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
 import { rarity } from "./sprites.js";
 import { petCard } from "./card.js";
 import { collectionPage } from "./collection-view.js";
@@ -178,7 +178,7 @@ export default class Pets extends View {
   // only when its terminal is gone and its machine has answered: right after a start, and while a
   // remote machine is still loading or unreachable, every pet stays.
   castFor(list, all) {
-    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), dropPredicate(all, machines()), Math.random);
+    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), dropPredicate(all, machines()), Math.random, hatchedBy(list, all));
     if (r.corrupt) console.warn("pets: the stored pets weren't readable; every agent rolled a new one");
     for (const a of r.rerolled) console.warn(`pets: the stored pet for ${a} was unreadable; rolled a new one`);
     if (r.changed) setShared(CAST_KEY, r.cast);
@@ -200,10 +200,12 @@ export default class Pets extends View {
     return null;
   }
 
-  // The pet for an address, or `fallback` when it has none or its frames aren't written yet.
+  // The pet for an address; an egg for a listed agent that hasn't had a prompt yet; else `fallback`
+  // (also while the frames aren't written yet).
   pet(address, status, size, fallback) {
     const p = this.cast?.[address];
-    return (p && this.sprite(p, status, size)) || fallback;
+    if (p) return this.sprite(p, status, size) || fallback;
+    return (this.listed?.has(address) && this.spriteAt(EGG, "egg", size)) || fallback;
   }
 
   // Writes the frames asked for in this render; a frame that can't be written stays the program
@@ -435,7 +437,7 @@ export default class Pets extends View {
     const row = (a, i, subs = []) => {
       const pic = icon(a.program, 16, t.foreground);
       const more = detail.get(a.address);
-      const railPet = collapsed && this.cast?.[a.address] ? this.sprite(this.cast[a.address], a.status, RAIL_SPRITE) : null;
+      const railPet = collapsed ? this.pet(a.address, a.status, RAIL_SPRITE, null) : null;
       if (railPet) {
         // The rail has room for the pet alone; its pose already says the status.
         return h_flex()
@@ -512,6 +514,7 @@ export default class Pets extends View {
         .child(div().id(`pet-${a.address}`).flex_none().rounded(6).cursor_pointer()
           .hover((s) => s.bg(t.hover))
           .when(Boolean(p), el => el.tooltip(`${p.name} · ${rarity(p.rarity)?.name ?? p.rarity}`))
+          .when(!p, el => el.tooltip("An egg: it hatches when you send this agent its first prompt"))
           .on_click((_e, cx) => { cx.stop_propagation(); if (p) this.openCard(a.address); })
           .child(this.pet(a.address, a.status, ROW_SPRITE, pic ?? div().size(16))))
         .child(v_flex().flex_1().min_w(0).justify_center()

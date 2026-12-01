@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toSvg, spriteKey, makeStore, framesOf } from "../store.js";
+import { toSvg, spriteKey, makeStore, framesOf, EGG } from "../store.js";
 import { compose } from "../sprites.js";
 
 const pet = (over = {}) => ({ species: "cat", rarity: "rare", eyes: "dot", hat: "crown", shiny: false, name: "Tofu", stats: [1, 2, 3, 4, 5], ...over });
@@ -112,4 +112,13 @@ test("only working and needs-you pets have two frames; every other pose, the sha
   assert.deepEqual(framesOf("work"), [0, 1]);
   assert.deepEqual(framesOf("blocked"), [0, 1]);
   for (const pose of ["idle", "done", "shadow", "plain"]) assert.deepEqual(framesOf(pose), [0], pose);
+});
+
+test("the egg is its own still sprite", async () => {
+  const files = new Map();
+  const store = makeStore({ root: "/h", read: async (p) => files.get(p) ?? null, write: async (p, t) => { files.set(p, t); return null; } });
+  const rel = await store.ensure(EGG, "egg", 0);
+  assert.match(rel, /-egg-0\.svg$/);
+  assert.match(files.get(`/h/${rel}`), /<rect /);
+  assert.deepEqual(framesOf("egg"), [0]);
 });

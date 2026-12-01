@@ -26,6 +26,7 @@ Claude Code once gave you a `/buddy`: a little companion with a species, a rarit
 
 <p align="center"><img src="preview.png" alt="The Herdr agents list with a pet on every row, next to the card of an Uncommon rabbit called Rusty" width="900"></p>
 
+- **Egg:** a new agent shows an egg until you send it its first prompt; then it hatches. Opening terminals alone doesn't fill your collection. Sub-agents hatch at once: their parent gave them a task.
 - **Agents:** 18 species, as in `/buddy`: duck, goose, blob, cat, dragon, octopus, owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom and chonk. A new agent draws one of the 18 at random, so two agents can share a species and seeing them all takes about 62 agents.
   - **Working:** it hops and sweats.
   - **Needs you:** a red `!` bobs over its head.
