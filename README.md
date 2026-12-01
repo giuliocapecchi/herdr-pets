@@ -1,0 +1,123 @@
+<p align="center">
+  <img src="docs/header.svg" alt="A duck, a cat, a dragon, an axolotl, a ghost, a capybara, a robot and an octopus as pixel pets" width="656">
+</p>
+
+<h1 align="center">Herdr Pets</h1>
+
+<p align="center">
+  <em>Revival of Claude Pets, inside Herdr.</em><br>
+  A pixel pet for every agent in the <a href="https://herdr.dev">Herdr</a> desktop app.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Herdr-0.1.18-4e7a32" alt="Herdr 0.1.18">
+  <img src="https://img.shields.io/badge/Linux-tested-FCC624?logo=linux&logoColor=black" alt="Linux tested">
+  <img src="https://img.shields.io/badge/macOS-untested-999999?logo=apple&logoColor=white" alt="macOS untested">
+  <img src="https://img.shields.io/badge/license-MIT-a8875a" alt="MIT license">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/species-18-5f9bff" alt="18 species">
+  <img src="https://img.shields.io/badge/rarities-5%20%2B%20shiny-f0b43a" alt="5 rarities plus shiny">
+  <img src="https://img.shields.io/badge/hats-7-b47bf0" alt="7 hats">
+</p>
+
+Claude Code once gave you a `/buddy`: a little companion with a species, a rarity and stats. Herdr Pets brings it back, one per agent: every agent you start draws its own pet, and the pet acts out what the agent is doing.
+
+<p align="center"><img src="preview.png" alt="The Herdr agents list with a pet on every row, next to the card of an Uncommon rabbit called Rusty" width="900"></p>
+
+- **Agents:** 18 species, as in `/buddy`: duck, goose, blob, cat, dragon, octopus, owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom and chonk. A new agent gets a species no other live agent has, until all 18 are out.
+  - **Working:** it hops and sweats.
+  - **Needs you:** a `!` blinks over its head.
+  - **Done:** happy eyes and gold stars.
+  - **Idle:** it falls asleep, `Zz`.
+- **Card:** click a pet to see its name, rarity, eyes, hat, its five stats (DEBUGGING, PATIENCE, CHAOS, WISDOM, SNARK) and a line of its own ("I've already dug three tunnels through your monorepo").
+- **Looks:** six eye styles and seven hats (crown, top hat, propeller, halo, wizard, beanie, tiny duck). Common pets go bareheaded.
+- **Rows:** each row shows the tab's name, the pet's stars from Rare up, how long ago the status changed and Herdr's status mark. In the narrow sidebar, only the pet.
+- **Kept:** a pet stays with its agent until the agent ends, across Herdr restarts. Sub-agents with a pane get one too.
+
+<p align="center"><img src="docs/poses.svg" alt="A rare dragon in four poses: working, needs you, done, idle asleep" width="560"></p>
+
+## Rarities
+
+<p align="center"><img src="docs/rarities.svg" alt="A capybara as Common, Uncommon, Rare, Epic, Legendary and Legendary shiny" width="760"></p>
+
+Every new agent rolls a grade, with the odds of `/buddy`:
+
+| Grade | Stars | Chance | Lowest stat | Looks |
+|---|---|---|---|---|
+| Common | ★ | 60% | 5 | no hat |
+| Uncommon | ★★ | 25% | 15 | a hat |
+| Rare | ★★★ | 10% | 25 | blue outline |
+| Epic | ★★★★ | 4% | 35 | purple outline and aura |
+| Legendary | ★★★★★ | 1% | 50 | gold outline, aura and sparkles |
+
+### Shiny
+
+On top of the grade, every pet has a **1% chance** of being shiny: its colours shift and sparkles follow it. A shiny Legendary is about one agent in ten thousand. If one shows up, you'll know.
+
+## The bestiary
+
+<p align="center"><img src="docs/bestiary.svg" alt="All 18 species in pixel art, with a mix of rarities, hats and poses" width="740"></p>
+
+## Install
+
+Made for Herdr 0.1.18. Tested on Linux; macOS should work but is untested.
+
+```sh
+git clone https://github.com/giuliocapecchi/herdr-pets
+cd herdr-pets
+./install.sh
+herdr-app do layout.switch '{"name":"pets"}'   # or press ctrl-shift-l until you reach Pets
+```
+
+The script copies the `pets` mod and the `pets` layout (Herdr's own layout with the pets in the agents list) into `~/.config/herdr-app` (`HERDR_APP_HOME` picks another folder). Anything it replaces is moved to `backups/pets-<time>/`. It doesn't switch your layout and doesn't touch `settings.json` or `programs.json`. It needs `bash`.
+
+### In your own layout
+
+Point your layout's agents block at the mod:
+
+```json
+{ "id": "agents", "type": "block", "content": { "mod": "pets" } }
+```
+
+### Update
+
+```sh
+git pull
+./install.sh
+```
+
+### Windows, or with your agent
+
+Ask your agent: *"Add the Herdr layout at github.com/giuliocapecchi/herdr-pets"*. Herdr's `AGENTS.md` tells it how, and `RECIPE.md` describes the whole build.
+
+### Uninstall
+
+```sh
+rm -rf ~/.config/herdr-app/mods/pets ~/.config/herdr-app/layouts/pets.* ~/.config/herdr-app/data/pets
+```
+
+### Disk
+
+Each look and pose is drawn once and kept in `~/.config/herdr-app/data/pets/sprites/`, about 6.5 KB per frame. Herdr mods can't delete files, so the folder only grows; delete it whenever you like and the pets you see are drawn again.
+
+## Editing the art
+
+Species are shapes on a 24x24 grid in `mods/pets/sprites.js`, outlined and shaded automatically; hats, eyes and poses are layered on top. After a change:
+
+```sh
+node --test mods/pets/tests/*.test.js   # sprites, rolls and the sprite cache
+node tools/render-docs.mjs              # the images in this README
+```
+
+Bump `ART_VERSION` in `mods/pets/store.js` so Herdr draws the new looks instead of the cached ones.
+
+## Credits
+
+- The species, odds and stats follow Claude Code's `/buddy`. The pixel art here is original.
+- `mods/pets/main.js` is a modified copy of Herdr's own `agents` mod (Apache-2.0); see [NOTICE](NOTICE).
+
+## License
+
+MIT, except the parts derived from Herdr listed in [NOTICE](NOTICE).
