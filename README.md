@@ -29,6 +29,8 @@ git clone https://github.com/giuliocapecchi/herdr-pets && herdr-pets/install.sh
 
 Then press `ctrl-shift-l` until you reach Pets.
 
+To update, run `git pull && ./install.sh` in `herdr-pets/` again, or ask your agent. Your collection stays.
+
 To remove it, run `herdr-pets/install.sh --uninstall`. Your collection stays; `--purge` deletes it too.
 
 ## Pets
