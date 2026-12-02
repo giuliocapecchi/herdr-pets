@@ -43,7 +43,7 @@ export function collectionPage({ col, error, state, sprite, pick, live, close, f
     const r = rarity(s.best.rarity), c = r.card;
     const inner = base.bg(c.bg).text_color(c.ink).tooltip(`${sp.name}: best ${r.name}${s.best.shiny ? " shiny" : ""}`)
       .when(!s.best.shiny, (el) => el.border(on ? 2 : 1).border_color(r.color))
-      .child(sprite(s.best, "done", 48) ?? div().size(48))
+      .child(sprite(s.best, "plain", 48) ?? div().size(48))
       .child(div().text_size(12).font_weight(700).child(sp.name))
       .child(div().text_size(10).text_color(r.color).child(`${"★".repeat(r.stars)}${s.best.shiny ? " ✦" : ""}  ×${s.count}`));
     // A shiny's tile sits in a rainbow frame, thicker when chosen.
@@ -91,7 +91,7 @@ function panel(s, sp, state, sprite, pick, live, fx, shown) {
   const hero = div().relative().h(HERO_H).w_full().flex_none().overflow_hidden().border_b(2).border_color(r.color)
     .child(div().absolute().top(0).left(0).size_full().child(window.paint_path(rounded(0, HERO_W, HERO_H, [0, 15, 0, 0]), Background.linear_gradient(180, c.light, c.hero)).size_full()))
     .children(heroFx(p, r, HERO_W, HERO_H, [0, 15, 0, 0], fx, Date.now()))
-    .child(h_flex().relative().size_full().justify_center().items_center().child(sprite(p, "done", 120) ?? div()))
+    .child(h_flex().relative().size_full().justify_center().items_center().child(sprite(p, "plain", 120) ?? div()))
     .child(div().absolute().top(12).left(12).px(10).py(3).rounded_full().bg(r.color).text_color(c.bg).text_size(12).font_weight(800).child("★".repeat(r.stars)))
     .when(p.shiny, (el) => el.child(div().absolute().top(12).right(46).px(10).py(3).rounded_full().bg("#fff3c4").text_color("#22163a").text_size(11).font_weight(800).child("✦ shiny")));
   const row = (e, k) => {
