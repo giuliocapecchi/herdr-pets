@@ -8,14 +8,14 @@ import { agents, terminals, panes, focused, spaces, run, theme, shared, setShare
 import { reconcile, dropPredicate, hatchedBy, rested, validPet } from "./roll.js";
 import { petImage, poseOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
-import { rarity } from "./sprites.js";
+import { SPECIES, rarity } from "./sprites.js";
 import { petCard, POPUP_W, POPUP_H } from "./card.js";
 import { animates } from "./holo.js";
 import { FX_DIR } from "./fx.js";
 import { collectionPage } from "./collection-view.js";
 import { hatchStage, HATCH_STEPS } from "./hatch.js";
 import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle, styleFromCommand } from "./options.js";
-import { parseCollection, saveNew, entryId, makeRecorder, COLLECTION_PATH } from "./collection.js";
+import { parseCollection, saveNew, entryId, swapChoices, restorePet, makeRecorder, COLLECTION_PATH } from "./collection.js";
 
 const CAST_KEY = "pets.cast";
 const ROW_SPRITE = 32;
@@ -23,6 +23,8 @@ const RAIL_SPRITE = 24;
 const SUB_SPRITE = 18;
 const RETRY_MS = 60000;
 const DEX_RELOAD_MS = 10000;
+const SWAP_ROW_H = 45;
+const SWAP_LIST_MAX_H = 5 * SWAP_ROW_H;
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -111,6 +113,11 @@ export default class Pets extends View {
     // The card retries frames that failed to write on the same 30 s redraw as the list.
     if (props()?.petCard) { cx.timer.every(30000, (cx) => cx.notify()); return; }
     if (props()?.sortMenu) return;
+    if (props()?.petSwap) {
+      this.reads = 0;
+      this.loadCollection(cx);
+      return;
+    }
     if (props()?.collection) {
       this.dex = { species: null, id: null };
       this.reads = 0;
@@ -379,6 +386,45 @@ export default class Pets extends View {
     openOverlay({ mod: "pets", kind: "popup", width: POPUP_W, height: POPUP_H, frame: "none", props: { petCard: address } });
   }
 
+  petSwapTarget(address) {
+    return (_e, cx) => {
+      cx.stop_propagation();
+      const start = this.hatching.get(address);
+      if (start !== undefined && hatchStage(Date.now() - start)) return;
+      openOverlay({ mod: "pets", kind: "popup", width: 290, height: 296, props: { petSwap: address } });
+    };
+  }
+
+  petSwapMenu(t, address) {
+    const cast = shared(CAST_KEY) ?? {};
+    const choices = this.col && !this.colError ? swapChoices(this.col, cast) : [];
+    const menu = v_flex().w_full().p(5).bg(t.popover)
+      .child(div().px(8).pt(4).pb(6).flex_none().text_size(12).font_semibold().text_color(t.foreground).child("Swap pet"));
+    const message = this.colError ? "Can't read the pet collection."
+      : !this.col ? "Loading the collection…"
+      : choices.length === 0 ? "No pets in the collection yet." : null;
+    if (message) return menu.child(div().px(8).py(6).text_size(12).text_color(t.dim).child(message));
+
+    // A scroll area needs an explicit height inside a content-sized popup.
+    return menu.child(v_flex().id("pet-swap-list").h(Math.min(choices.length * SWAP_ROW_H, SWAP_LIST_MAX_H)).flex_none().overflow_y_scrollbar()
+      .children(choices.map(({ pet, assigned }) => {
+        const tier = rarity(pet.rarity);
+        const species = SPECIES.find((s) => s.id === pet.species);
+        return h_flex().id(`swap-${pet.id}`).h(SWAP_ROW_H).flex_none().px(8).gap(8).items_center().rounded(7)
+          .when(!assigned, (el) => el.cursor_pointer().hover((el) => el.bg(t.hover)).on_click(() => {
+            const next = restorePet(shared(CAST_KEY) ?? {}, address, pet);
+            if (next && agents().some((a) => a.address === address)) setShared(CAST_KEY, next);
+            else notify({ title: "Pets", body: "This pet swap is no longer available.", level: "error" });
+            closeOverlay(props().overlay);
+          }))
+          .child(div().size(24).flex_none().when(assigned, (el) => el.opacity(0.45)).child(this.spriteAt(pet, "plain", 24) ?? div()))
+          .child(v_flex().flex_1().min_w(0)
+            .child(div().truncate().text_size(13).text_color(assigned ? t.muted : t.foreground).child(pet.name))
+            .child(div().truncate().text_size(11).text_color(t.dim).child(assigned ? `${species.name} · Already assigned` : species.name)))
+          .child(div().flex_none().text_size(11).text_color(assigned ? t.dim : tier.color).child(`${tier.name}${pet.shiny ? " ✦" : ""}`));
+      })));
+  }
+
   peek(addr) {
     run("terminal.peek", { terminal: addr });
   }
@@ -420,6 +466,7 @@ export default class Pets extends View {
       // one without a pane, or parked since, keeps its program icon.
       .when(this.listed.has(k.address) && Boolean(this.cast?.[k.address]), el => el.child(div().id(`pet-${k.address}`).mr(8).cursor_pointer()
         .on_click((_e, cx) => { cx.stop_propagation(); this.openCard(k.address); })
+        .on_mouse_down("right", this.petSwapTarget(k.address))
         .child(this.pet(k.address, st, SUB_SPRITE, pic ?? div().size(14)))))
       .when(!(this.listed.has(k.address) && this.cast?.[k.address]) && Boolean(pic), el => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
@@ -440,6 +487,11 @@ export default class Pets extends View {
   render(cx) {
     const t = theme();
     if (props()?.sortMenu) return this.sortMenu(t);
+    if (props()?.petSwap) {
+      const menu = this.petSwapMenu(t, props().petSwap);
+      this.writeWanted(cx);
+      return menu;
+    }
     if (props()?.collection) {
       const cast = shared(CAST_KEY) ?? {};
       const live = new Set(agents().filter((a) => validPet(cast[a.address])).map((a) => entryId(a.address, cast[a.address])));
@@ -563,6 +615,7 @@ export default class Pets extends View {
           .hover((s) => s.bg(t.hover))
           .tooltip(`${label(a)} · ${a.program?.name ?? ""}`)
           .on_click(() => run("pane.focus", { pane: a.pane }))
+          .when(Boolean(this.cast[a.address]), (el) => el.on_mouse_down("right", this.petSwapTarget(a.address)))
           .child(badged(railPet, a, RAIL_SPRITE));
       }
       if (collapsed) {
@@ -624,7 +677,8 @@ export default class Pets extends View {
         .on_click(() => run("pane.focus", { pane: a.pane }))
         .child(div().id(`pet-${a.address}`).flex_none().rounded(6).cursor_pointer()
           .hover((s) => s.bg(t.hover))
-          .when(Boolean(p), el => el.tooltip(`${p.name} · ${rarity(p.rarity)?.name ?? p.rarity}`))
+          .when(Boolean(p), el => el.on_mouse_down("right", this.petSwapTarget(a.address))
+            .tooltip(`${p.name} · ${rarity(p.rarity)?.name ?? p.rarity} · Right-click to swap`))
           .when(!p, el => el.tooltip("An egg: it hatches at your first prompt, when Herdr sees this agent go from waiting to working"))
           .on_click((_e, cx) => { cx.stop_propagation(); if (p) this.openCard(a.address); })
           .child(badged(this.pet(a.address, a.status, ROW_SPRITE, pic ?? div().size(16)), a, ROW_SPRITE)))

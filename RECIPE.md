@@ -46,7 +46,8 @@ like Claude Code's old `/buddy`. Click a pet for its card.
   chosen pet in its palette (sheen if shiny), and everyone met of the species, newest first, each
   clickable, with agent, space, date and `● with you` or `gone`.
 - **Collection file** `data/pets/collection.json` (`{v:1, pets:[…]}`): the list copy appends every pet of
-  a listed agent once (keyed by terminal and everything the pet is), reading and writing against what it
+  a listed agent once, keyed by encounter ID. Older rolls keep their key based on terminal and traits.
+  The list reads and writes against what it
   read (`writeTextFile` with `expected`), again if another copy wrote first. A file that isn't a
   collection, of another version, or with damaged rows is reported (log + one notice) and never
   overwritten; nor is a write that would pass 1 MiB (what `readTextFile` reads). Pets seen go into one
@@ -77,6 +78,10 @@ like Claude Code's old `/buddy`. Click a pet for its card.
 - Clicking a row focuses its agent; clicking the pet opens the card (in the wide list; in the rail a
   click focuses). Sub-agents with a pane get a pet in their nested row (18px), whose click opens its
   card; sub-agents without one, or parked since, keep the program icon.
+- Right-click a pet in the list, rail or sub-agent row to open **Swap pet**. The menu shows the best
+  pet encountered per species, highest rarity first, then shiny, stat total and most recent encounter.
+  Pets in use appear dimmed with **Already assigned**. A selected pet keeps its original collection
+  entry when it moves to the new agent.
 - Pets are kept by terminal address: a shell left open after its agent exits keeps the pet for the
   next agent started in it.
 

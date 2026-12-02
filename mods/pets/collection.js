@@ -10,9 +10,9 @@ const RANK = Object.fromEntries(RARITIES.map((r, i) => [r.id, i]));
 const empty = () => ({ v: 1, pets: [] });
 const total = (stats) => stats.reduce((a, b) => a + b, 0);
 
-// One pet on one terminal, by everything it is: a reroll there, or the same pet elsewhere, is another.
+// Pets with an ID carry it to their next terminal. Older rolls keep their original derived ID.
 export const entryId = (address, p) =>
-  `${address}|${p.species}|${p.rarity}|${p.eyes}|${p.hat ?? "none"}|${p.shiny ? "shiny" : "plain"}|${p.name}|${p.stats.join(",")}`;
+  p.id ?? `${address}|${p.species}|${p.rarity}|${p.eyes}|${p.hat ?? "none"}|${p.shiny ? "shiny" : "plain"}|${p.name}|${p.stats.join(",")}`;
 const validEntry = (e) => validPet(e) && typeof e.id === "string" && typeof e.agent === "string" && typeof e.place === "string"
   && typeof e.metAt === "string" && !Number.isNaN(Date.parse(e.metAt))
   && e.stats.every((v) => Number.isInteger(v) && v >= 0 && v <= 100);
@@ -44,6 +44,30 @@ export function addPets(col, items, now) {
       stats: [...p.stats], agent: agent ?? "", place: place ?? "", metAt: new Date(now).toISOString() });
   }
   return { col: fresh.length ? { v: 1, pets: [...col.pets, ...fresh] } : { v: 1, pets: col.pets }, added: fresh.length };
+}
+
+function assignedIds(cast) {
+  const ids = new Set();
+  for (const [address, pet] of Object.entries(cast)) {
+    if (validPet(pet)) ids.add(entryId(address, pet));
+  }
+  return ids;
+}
+
+export function swapChoices(col, cast) {
+  const assigned = assignedIds(cast);
+  const best = new Map();
+  const strongestFirst = (a, b) => better(b, a) || Date.parse(b.metAt) - Date.parse(a.metAt);
+  for (const pet of col.pets) {
+    const current = best.get(pet.species);
+    if (!current || strongestFirst(pet, current) < 0) best.set(pet.species, pet);
+  }
+  return [...best.values()].sort(strongestFirst).map((pet) => ({ pet, assigned: assigned.has(pet.id) }));
+}
+
+export function restorePet(cast, address, pet) {
+  if (!validPet(cast[address]) || assignedIds(cast).has(pet.id)) return null;
+  return { ...cast, [address]: pet };
 }
 
 // Which of two pets is better: rarity first, then shiny, then the higher stat total.

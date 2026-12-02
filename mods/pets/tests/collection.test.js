@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCollection, addPets, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
+import { parseCollection, addPets, swapChoices, restorePet, entryId, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
+import { reconcile } from "../roll.js";
 
 const pet = (over = {}) => ({ species: "cat", rarity: "common", eyes: "dot", hat: null, shiny: false, name: "Pepper", stats: [10, 20, 30, 40, 50], ...over });
 const item = (address, over, agent = "claude", place = "herdr-pets") => ({ address, pet: pet(over), agent, place });
@@ -37,6 +38,62 @@ test("addPets records a pet once, with its looks, agent, place and date", () => 
 test("the same looks on another terminal, or a new roll on the same one, is a new entry", () => {
   const { col } = addPets({ v: 1, pets: [] }, [item("t1"), item("t2"), item("t1", { name: "Mochi" })], NOW);
   assert.equal(col.pets.length, 3);
+});
+
+test("restoring a pet keeps its encounter and prevents assigning it to another terminal", () => {
+  const { col } = addPets({ v: 1, pets: [] }, [
+    item("t1", { name: "Pepper" }),
+    item("t2", { name: "Mochi" }),
+    item("t3", { name: "Biscuit" }),
+    item("t4", { name: "Pixel", species: "duck", rarity: "rare" }),
+  ], NOW);
+  const [pepper, mochi] = col.pets;
+  const cast = { t1: pet(), t3: pet({ name: "Biscuit" }) };
+  const next = restorePet(cast, "t1", mochi);
+  assert.equal(next.t1.name, "Mochi");
+  assert.equal(entryId("t1", next.t1), mochi.id);
+  assert.equal(next.t3, cast.t3);
+  assert.equal(addPets(col, [{ address: "t1", pet: next.t1 }], NOW + 1000).added, 0);
+  assert.equal(restorePet(next, "t3", mochi), null);
+  assert.equal(restorePet(next, "t1", mochi), null);
+  assert.equal(restorePet(next, "t2", pepper), null);
+  assert.equal(restorePet(next, "t1", pepper).t1.name, "Pepper");
+});
+
+test("the swap menu keeps the rarest pet per species visible even when assigned", () => {
+  const { col } = addPets({ v: 1, pets: [] }, [
+    item("t1", { name: "Pepper", rarity: "legendary" }),
+    item("t2", { name: "Mochi", rarity: "rare", shiny: true }),
+    item("t3", { name: "Biscuit", rarity: "rare", stats: [99, 99, 99, 99, 99] }),
+    item("t4", { name: "Pixel", species: "duck", rarity: "epic" }),
+    item("t5", { name: "Noodle", species: "duck" }),
+    item("t6", { name: "Ember", species: "dragon" }),
+  ], NOW);
+  const cast = { t1: pet({ name: "Pepper", rarity: "legendary" }) };
+  assert.deepEqual(swapChoices(col, cast).map(({ pet, assigned }) => [pet.name, assigned]), [
+    ["Pepper", true], ["Pixel", false], ["Ember", false],
+  ]);
+  const next = restorePet(cast, "t1", col.pets[3]);
+  assert.deepEqual(swapChoices(col, next).map(({ pet, assigned }) => [pet.name, assigned]), [
+    ["Pepper", false], ["Pixel", true], ["Ember", false],
+  ]);
+});
+
+test("an identical roll at a reused terminal address has its own encounter", () => {
+  const rnd = () => 0.5;
+  const { cast } = reconcile({}, ["t1", "t2"], null, rnd);
+  const { col } = addPets({ v: 1, pets: [] }, [{ address: "t1", pet: cast.t1 }], NOW);
+  const moved = restorePet({ t2: cast.t2 }, "t2", col.pets[0]);
+  const { cast: hatched } = reconcile(moved, ["t1", "t2"], null, rnd);
+  assert.notEqual(entryId("t1", hatched.t1), entryId("t2", hatched.t2));
+  assert.equal(addPets(col, [{ address: "t1", pet: hatched.t1 }], NOW + 1000).added, 1);
+});
+
+test("equal pets are ranked by encounter time across time zones", () => {
+  const { col } = addPets({ v: 1, pets: [] }, [item("t1", { name: "Pepper" }), item("t2", { name: "Mochi" })], NOW);
+  col.pets[0].metAt = "2026-12-02T00:00:00+05:00";
+  col.pets[1].metAt = "2026-12-01T22:00:00Z";
+  assert.equal(swapChoices(col, {})[0].pet.name, "Mochi");
 });
 
 test("better: rarity first, then shiny, then the higher stat total", () => {

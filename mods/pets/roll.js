@@ -1,4 +1,5 @@
-// Rolling pets and keeping one per live agent. Pure: randomness comes in as rnd().
+// Rolling pets and keeping one per live agent. Pet traits use the supplied rnd().
+import { randomUUID } from "crypto";
 import { SPECIES, RARITIES, HATS, EYES, STATS } from "./sprites.js";
 
 const NAMES = ["Biscuit", "Pixel", "Tofu", "Mochi", "Pepper", "Nugget", "Bolt", "Comet", "Rusty", "Sage", "Pumpkin", "Blueberry",
@@ -107,7 +108,7 @@ export function reconcile(stored, agents, canDrop, rnd, hatched = () => true) {
     // An unreadable entry goes now, egg or not: everything else may trust that a pet is a pet.
     if (cast[address] !== undefined) { rerolled.push(address); delete cast[address]; changed = true; }
     if (!hatched(address)) continue;
-    cast[address] = rollPet(rnd);
+    cast[address] = { ...rollPet(rnd), id: randomUUID() };
     changed = true;
   }
   return { cast, changed, rerolled, corrupt };
