@@ -5,7 +5,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, notify, machines, appHome, readTextFile, writeTextFile, checking, nextCommand } from "herdr";
-import { reconcile, dropPredicate, hatchedBy, validPet } from "./roll.js";
+import { reconcile, dropPredicate, hatchedBy, rested, validPet } from "./roll.js";
 import { petImage, poseOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
 import { rarity } from "./sprites.js";
@@ -123,6 +123,8 @@ export default class Pets extends View {
     // Listed agents showing an egg in the last render, and pets hatching now (address → start, ms).
     this.eggs = new Set();
     this.hatching = new Map();
+    // Listed agents Herdr has seen idle: only their working counts as a first prompt (rested()).
+    this.rest = new Set();
     // "pets.collection" from the command palette (mod.json) opens the collection.
     cx.spawn(async (cx) => {
       for (;;) {
@@ -212,7 +214,8 @@ export default class Pets extends View {
   // only when its terminal is gone and its machine has answered: right after a start, and while a
   // remote machine is still loading or unreachable, every pet stays.
   castFor(list, all) {
-    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), dropPredicate(all, machines()), Math.random, hatchedBy(list, all));
+    this.rest = rested(this.rest ?? new Set(), list);
+    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), dropPredicate(all, machines()), Math.random, hatchedBy(list, all, this.rest));
     if (r.corrupt) console.warn("pets: the stored pets weren't readable; every agent rolled a new one");
     for (const a of r.rerolled) console.warn(`pets: the stored pet for ${a} was unreadable; rolled a new one`);
     if (r.changed) setShared(CAST_KEY, r.cast);
@@ -622,7 +625,7 @@ export default class Pets extends View {
         .child(div().id(`pet-${a.address}`).flex_none().rounded(6).cursor_pointer()
           .hover((s) => s.bg(t.hover))
           .when(Boolean(p), el => el.tooltip(`${p.name} · ${rarity(p.rarity)?.name ?? p.rarity}`))
-          .when(!p, el => el.tooltip("An egg: it hatches when Herdr first sees this agent at work, after your first prompt"))
+          .when(!p, el => el.tooltip("An egg: it hatches at your first prompt, when Herdr sees this agent go from waiting to working"))
           .on_click((_e, cx) => { cx.stop_propagation(); if (p) this.openCard(a.address); })
           .child(badged(this.pet(a.address, a.status, ROW_SPRITE, pic ?? div().size(16)), a, ROW_SPRITE)))
         .child(v_flex().flex_1().min_w(0).justify_center()

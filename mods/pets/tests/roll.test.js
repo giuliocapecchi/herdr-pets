@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rollPet, validPet, reconcile, dropPredicate, peakOf, SHINY_ODDS, worked, hatchedBy } from "../roll.js";
+import { rollPet, validPet, reconcile, dropPredicate, peakOf, SHINY_ODDS, worked, hatchedBy, rested } from "../roll.js";
 import { SPECIES, RARITIES } from "../sprites.js";
 
 // Seeded PRNG so the statistical tests are stable.
@@ -163,11 +163,23 @@ test("worked: working and done mean the agent got a prompt; idle doesn't, nor ne
   assert.deepEqual(["working", "blocked", "done", "idle"].map(worked), [true, false, true, false]);
 });
 
-test("hatchedBy: a main agent hatches once it has worked; a sub-agent at once, without an egg", () => {
+test("hatchedBy: a main agent hatches once it has worked after resting; a sub-agent at once, without an egg", () => {
   const agents = [{ address: "t1", status: "idle" }, { address: "t2", status: "working" }, { address: "t3", status: "idle" }];
   const terms = [{ address: "t1", parent: null }, { address: "t2" }, { address: "t3", parent: "t2" }];
-  const hatched = hatchedBy(agents, terms);
+  const hatched = hatchedBy(agents, terms, new Set(["t1", "t2"]));
   assert.deepEqual(["t1", "t2", "t3"].map(hatched), [false, true, true]);
+});
+
+test("hatchedBy: working before Herdr ever saw the agent at rest doesn't hatch it (Codex spins its title while its MCP servers start)", () => {
+  const agents = [{ address: "t1", status: "working" }, { address: "t2", status: "done" }];
+  const hatched = hatchedBy(agents, [{ address: "t1" }, { address: "t2" }], new Set());
+  assert.deepEqual(["t1", "t2"].map(hatched), [false, false]);
+});
+
+test("rested: only idle is rest, not needs-you (a trust prompt, then Codex's spinner), working or done; agents that left are forgotten", () => {
+  const before = new Set(["t1", "gone"]);
+  const agents = [{ address: "t1", status: "working" }, { address: "t2", status: "idle" }, { address: "t3", status: "blocked" }, { address: "t4", status: "working" }, { address: "t5", status: "done" }];
+  assert.deepEqual([...rested(before, agents)].sort(), ["t1", "t2"]);
 });
 
 test("an unreadable stored pet goes even while its agent is still an egg, so the list never trips on it", () => {

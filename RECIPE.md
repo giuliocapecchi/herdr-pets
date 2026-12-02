@@ -65,8 +65,10 @@ like Claude Code's old `/buddy`. Click a pet for its card.
 - **blocked**: a red `!` in the top-right corner that bobs one pixel up and down (700ms); it never changes colour or blinks.
 - **done**: happy eyes and gold stars, as one still image (done can last for hours).
 - **idle**: asleep: shut eyes and a `Zz` in the top-right corner, as one still image (no animation).
-- A main agent gets no pet until Herdr sees it working or done (the person wrote to it; not needs-you,
-  which a trust prompt can show first); until then the row shows a pear-shaped 24×24 egg (`eggGrid`, one still image). When it gets its
+- A main agent gets no pet until Herdr sees it working or done after having seen it idle (the
+  person wrote to it). Working before idle doesn't count: Codex spins its title while its MCP
+  servers start and Herdr reads that as working, also right after a trust prompt (needs-you). An
+  agent started with its prompt on the command line hatches at its second prompt. Until then the row shows a pear-shaped 24×24 egg (`eggGrid`, one still image). When it gets its
   pet, the row plays the hatching (`hatch.js`): the egg wobbles (0.7 s, a `left` loop), cracks (0.6 s),
   bursts into the bottom shell with flying pieces and sparkles (0.5 s), then the pet. A sub-agent (a
   terminal with a `parent`) hatches at once, with no egg.
