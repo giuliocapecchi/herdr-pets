@@ -67,12 +67,25 @@ export function dropPredicate(terminals, machines) {
 // open on a trust or permission prompt before anyone wrote to it.
 export const worked = (status) => status === "working" || status === "done";
 
-// Whether each listed agent may have its pet: a main agent once it has worked (the person wrote to
-// it), a sub-agent at once (its parent started it with a task). terminals() says who has a parent.
-export function hatchedBy(agents, terminals) {
+// The listed agents Herdr has seen idle, given those seen before. An agent can report working before
+// anyone wrote to it: Codex spins its title while its MCP servers start, and Herdr reads the spinner
+// as work. Working counts as a prompt only after idle. Needs-you isn't a rest: Codex can show a trust
+// prompt, then the spinner. An agent started with its prompt on the command line never rests first,
+// so it hatches at its second prompt.
+export function rested(before, agents) {
+  const listed = new Set(agents.map((a) => a.address));
+  const seen = new Set([...before].filter((address) => listed.has(address)));
+  for (const a of agents) if (a.status === "idle") seen.add(a.address);
+  return seen;
+}
+
+// Whether each listed agent may have its pet: a main agent once it has worked after idle (the
+// person wrote to it), a sub-agent at once (its parent started it with a task). terminals() says
+// who has a parent; rest is the set from rested().
+export function hatchedBy(agents, terminals, rest) {
   const status = new Map(agents.map((a) => [a.address, a.status]));
   const child = new Set(terminals.filter((t) => t.parent).map((t) => t.address));
-  return (address) => child.has(address) || worked(status.get(address));
+  return (address) => child.has(address) || (rest.has(address) && worked(status.get(address)));
 }
 
 // The cast after this render. canDrop(address) says whether a pet whose agent isn't listed may go
