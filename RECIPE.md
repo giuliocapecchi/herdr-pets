@@ -7,16 +7,21 @@ like Claude Code's old `/buddy`. Click a pet for its card.
 
 ## What you see
 
-- **Agents list** (the `agents` block of the sidebar, 268px wide): Herdr's grouped/priority agents list,
-  with each row 40px tall: the pet at 32px on the left, then the tab's name (or the agent's own title
-  when the tab has no name), stars for Rare and up in the rarity's colour (`#5f9bff` Rare, `#b47bf0` Epic,
-  `#f0b43a` Legendary, `✦` for shiny), the time since the status changed and Herdr's status mark.
-- **Agent type**, picked in the list's menu ("Show the agent type") or the palette (`pets.type-<style>`
-  entries in `mod.json`), kept in shared state `pets.agentType`,
-  default "Icon before the name"): the program's logo before the name; its logo and name with how long
-  ago on a second line; a badge (the logo on a dark 17px disc at the pet's bottom-right, also in the
-  rail); or the logo in grey before the time.
-- **Rail** (sidebar narrower than 160px): only the pet, 24px, centred; its pose is the status.
+- **Agents list** (the `agents` block of the sidebar, 268px wide): Herdr 0.1.19's sheet sidebar list
+  (`sheet-side`, part `agents`): heading "Agents N", priority or grouped-by-space sections, pins,
+  helper trees, as upstream. Each row is 40px tall instead of 30: the pet at 32px where upstream draws the
+  program icon, then upstream's title (grouped: the tab's name or the agent's own title; priority and
+  pinned: `space · detail`), under it stars for Rare and up in the rarity's colour (`#5f9bff` Rare,
+  `#b47bf0` Epic, `#f0b43a` Legendary, `✦` for shiny), then upstream's machine label, helper fold, the
+  time since the status changed (the pin button on hover) and Herdr's status mark.
+- **✦ in the list's heading**, before upstream's sort button: a menu with **Collection** and **Show the
+  agent type**. The sort button opens the shipped `agents` mod's sort menu, as in `sheet-side`.
+- **Agent type**, picked in the ✦ menu or the palette (`pets.type-<style>` entries in `mod.json`), kept in
+  shared state `pets.agentType`, default "Icon before the name": the program's logo before the title; a
+  second line with its logo and name (the stars after them); a badge (the logo on a dark 17px disc at the
+  pet's bottom-right, a 13px one in the rail); or the logo in grey before the time.
+- **Rail** (sidebar narrower than 160px): upstream's 36×26 cell with the pet at 18px in the program
+  icon's place, and Herdr's compact status mark beside it.
 - **Pet card** (264×440 popup), in its rarity's own dark palette (`card` in `RARITIES`, whatever the
   theme), with a 2px border in the rarity's colour: a 140px hero with a vertical gradient (rarity light →
   hero colour), the pet at 96px (a whole multiple of its 24px grid, so every pixel is the same size), a pill of stars top left, `✦ shiny` top right when shiny and pixel
@@ -38,8 +43,8 @@ like Claude Code's old `/buddy`. Click a pet for its card.
   positions and six twinkling sparkles; shiny, a diagonal rainbow with fine light lines, shimmering
   the same way, and rainbow motes and sparkles. Around the card, from Uncommon up, a blurred light in
   the rarity's colour (the rainbow for a shiny); the popup is 292×468 to hold it.
-- **Collection** (980×640 dialog, frameless; `✦` in the list header and the palette entry `pets.collection`
-  in `mod.json`): the 18 species in a 6×3 grid of 96px tiles (pets at 48px). A met species wears its best pet's rarity
+- **Collection** (980×640 dialog, frameless; **Collection** in the ✦ menu and the palette entry
+  `pets.collection` in `mod.json`): the 18 species in a 6×3 grid of 96px tiles (pets at 48px). A met species wears its best pet's rarity
   palette (rarity, then shiny, then stat total), shiny ones in a rainbow frame, with `★…  ×N`; one not
   met is a dashed tile with the species' shape in one grey and `???`. On top: pets met, shinies, since
   when, `N / 18 species` and a bar of found species by their best grade. On the right (300px): the
@@ -88,31 +93,53 @@ like Claude Code's old `/buddy`. Click a pet for its card.
 ### Optional machine visibility
 
 A layout can connect the Agents list to another visible mod's machine fold state. Set these
-`props` on the `pets` block (these names are examples):
+`props` on the `pets` block, next to `part` (these names are examples):
 
 ```json
-{"rowVisibility": {"mod": "my-spaces", "key": "my-spaces.foldedMachines"}}
+{"part": "agents", "rowVisibility": {"mod": "my-spaces", "key": "my-spaces.foldedMachines"}}
 ```
 
 The named mod publishes an array of folded machine names to the shared key (`null` means
 **This computer**; an empty array shows all). Pets ignores the setting if the source block is
 not shown or the value is invalid. The setting affects sidebar rows only, including pinned
-rows; it does not stop agents or change their pets or collection. Omit it to keep the default.
+rows and helpers; it does not stop agents or change their pets or collection. When it hides every
+agent, the list says they are on collapsed machines. Omit it to keep the default.
 
 ## Built from
 
-- Layout `pets`: Herdr's classic `main` (0.1.18; 0.1.19 still ships its mods, but its own `main` is
-  built on `sheet-side` and `sheet-tabs`) with the `agents` block's content set to `{ "mod": "pets" }`;
-  preview `layouts/pets.svg`.
-- Mod `pets`: a copy of Herdr's `agents` mod (0.1.19, unchanged since 0.1.18) plus `sprites.js` (species, palettes, hats, eyes,
-  `compose(pet, pose, frame)` → 24×24 colour grid), `roll.js` (`rollPet`, `reconcile`), `runs.js`,
-  `store.js` (grid → SVG of `<rect>` runs) and `card.js`. `install.sh` checks the mod in a staging
-  folder before anything moves and marks its install with `mods/pets/.herdr-pets`.
+- Layout `pets`: Herdr's `main` (0.1.19: `sheet-side`, `sheet-tabs`, `sheet-pane`, and its `options`)
+  with the `agents` block's content set to `{ "mod": "pets", "props": { "part": "agents" } }`;
+  preview `layouts/pets.svg`. The other three `sheet-side` blocks stay Herdr's.
+- Mod `pets`: a copy of Herdr's `sheet-side` mod (0.1.19). `menus.js`, `sidebar.js` and `spaces.js` are
+  verbatim (`main.js` imports them, and an untrimmed copy keeps the diff against upstream down to the
+  hooks); `main.js` and `agents.js` are verbatim except the lines marked `// pets:`, which call pets' own
+  files:
+  - `main.js`: import `overlays.js`; in `init`, a copy opened as a pets overlay (`petCard`, `petSwap`,
+    `collection`, `petsMenu`) becomes a `PetOverlay`; in `render`, it draws it; the heading's sort button
+    gets ✦ before it (`beside`); the empty list says when `rowVisibility` hides every agent (`hiddenNote`).
+  - `agents.js`: import `rows.js`; `AgentList` makes a `PetRows`; in `row`, the pet replaces the icon
+    (`rowPet`), the row is `PET_ROW_H` (40) tall, the title is wrapped by `title` (agent type, stars), and
+    `typeRight` adds the "right" logo; in `subRow`, `subPet`; in `rows`, `see` gives every agent its pet
+    before any filtering, `visible` applies `rowVisibility` to helpers and rows, and the rail cell shows
+    `railPet`.
+  Overlays upstream opens as `mod: "sheet-side"` (machines, space menus) or `mod: "agents"` (sort) stay
+  the shipped mods'.
+- Pets' own files: `rows.js` (`PetRows`: pets, eggs, hatching, the collection queue, the row pieces),
+  `overlays.js` (`PetOverlay`: card, swap menu, collection, ✦ menu), `sprite-cache.js` (writes the frames
+  a render asked for right after it, on the copy's `init` context), `parts.js` (pure: `starsOf`,
+  `overlayOf`, `CAST_KEY`), `sprites.js` (species, palettes, hats, eyes, `compose(pet, pose, frame)` →
+  24×24 colour grid), `roll.js` (`rollPet`, `reconcile`), `runs.js`, `store.js` (grid → SVG of `<rect>`
+  runs), `card.js`, `collection.js`, `collection-view.js`, `fx.js`, `holo.js`, `hatch.js`, `radar.js`,
+  `options.js`, `row-visibility.js`, `sprite-view.js`. `install.sh` checks the mod in a staging folder
+  before anything moves and marks its install with `mods/pets/.herdr-pets`.
+- To follow a new Herdr: copy the new `sheet-side` over the five upstream files and put the `// pets:`
+  lines back (`diff` against the old upstream copy shows exactly them).
 - Sprites are SVG files written once with `writeTextFile` to `data/pets/sprites/<key>.svg` and shown with
-  `image()`; the two frames swap with `.loop("opacity", …)` swinging from -6 to 7, which makes a crisp cut.
-- Herdr functions: `agents`, `terminals`, `panes`, `spaces`, `shared`/`setShared`, `openOverlay`, `notify`,
-  `appHome`, `readTextFile`, `writeTextFile`, `checking`, `setAgentOrder`, `run` (`pane.focus`,
-  `terminal.pin`, `terminal.peek`, `layout.resize`).
+  `image()`; the two frames swap with a native `.loop("opacity", …)` swinging far past 0..1, which makes a
+  crisp cut.
+- Herdr functions: `agents`, `terminals`, `panes`, `spaces`, `shared`/`setShared`, `layoutOptions`,
+  `openOverlay`, `notify`, `appHome`, `readTextFile`, `writeTextFile`, `checking`, `nextCommand`,
+  `setAgentOrder`, `run` (`pane.focus`, `terminal.pin`, `terminal.peek`, `layout.resize`).
 
 ## Watch out
 
@@ -121,7 +148,10 @@ rows; it does not stop agents or change their pets or collection. Omit it to kee
 - Drawing sprites as native per-pixel `div`s works but costs about 30 points of CPU with a handful of
   agents, because loops redraw the window every frame. Use images, and keep idle and done pets still
   (only working and needs-you pets loop).
-- `herdr-app check` ends before async work finishes: test writes in a live pane.
+- `herdr-app check` ends before async work finishes: test writes in a live pane. It also renders only the
+  default part (`spaces`) with no agents, so the pets' rows and overlays need a live window, or a scratch
+  copy with `part` and fake agents patched in.
+- Herdr 0.1.18 can't load the mod (`layoutOptions` is missing): `install.sh` stops at its check.
 - Mods can't delete files, so `data/pets/sprites/` only grows (about 6.5 KB per frame); it is a cache
   (a running copy remembers what it wrote, so deleting it takes a restart).
 - A pet is dropped only when its agent isn't listed, its terminal is gone and its machine has
@@ -131,7 +161,7 @@ rows; it does not stop agents or change their pets or collection. Omit it to kee
 
 - `node --test mods/pets/tests/*.test.js` passes (rarity split within ±1 point over 100k rolls, every
   species × hat × eyes × pose fits the grid, colours are `#rrggbb[aa]`).
-- `herdr-app check mods/pets` passes.
+- `herdr-app check mods/pets` passes on Herdr 0.1.19.
 - With agents working, blocked, done and idle, each row shows its pet in the matching pose, and idle pets
   are asleep.
 - Making `data/pets/sprites` unwritable shows program icons and one error toast; restoring it brings the
