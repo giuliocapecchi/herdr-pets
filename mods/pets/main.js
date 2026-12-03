@@ -9,7 +9,7 @@ import { reconcile, dropPredicate, hatchedBy, rested, validPet } from "./roll.js
 import { petImage, poseOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
 import { SPECIES, rarity } from "./sprites.js";
-import { visibleAgents } from "./row-visibility.js";
+import { rowFilter } from "./row-visibility.js";
 import { petCard, POPUP_W, POPUP_H } from "./card.js";
 import { animates } from "./holo.js";
 import { FX_DIR } from "./fx.js";
@@ -514,7 +514,7 @@ export default class Pets extends View {
     const sort = sortOf();
     let list = agents();
     this.listed = new Map(list.map((a) => [a.address, a.status]));
-    const all = terminals();
+    let all = terminals();
     this.cast = this.castFor(list, all);
     this.hatch(list, cx);
     this.record(list, cx);
@@ -522,10 +522,13 @@ export default class Pets extends View {
     const now = Date.now();
     this.track(list, now);
     // Visibility is presentation only; pet and status bookkeeping saw every agent.
-    const spaceList = spaces();
     const rowVisibility = props()?.rowVisibility;
     const beforeFilter = list.length;
-    if (rowVisibility) list = visibleAgents(list, spaceList, rowVisibility, layout(), shared);
+    const visible = rowVisibility && rowFilter(rowVisibility, layout(), shared);
+    if (visible) {
+      list = list.filter(visible);
+      all = all.filter(visible); // Helpers can be on a different machine from their parent.
+    }
     const allHidden = beforeFilter > 0 && list.length === 0;
     // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
     // it, it gets no row of its own, unless it's pinned.
@@ -581,7 +584,7 @@ export default class Pets extends View {
     // number unless two rows of one space would otherwise read the same.
     // Read the pane snapshot once: every host read copies the whole list into JS.
     const leads = leadPanes(panes());
-    const tabs = new Map(spaceList.flatMap(s => s.tabs).map(tab => [tab.id, tab]));
+    const tabs = new Map(spaces().flatMap(s => s.tabs).map(tab => [tab.id, tab]));
     const labels = new Map(list.map(a => {
       const tab = tabs.get(a.tab);
       const many = tabCounts.get(a.tab) > 1;

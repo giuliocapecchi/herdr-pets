@@ -10,14 +10,16 @@ function shown(node, mod) {
   return [...children, ...(Array.isArray(node.floating) ? node.floating : [])].some((child) => shown(child, mod));
 }
 
+// Agent and helper addresses are bare terminal IDs locally and machine/id remotely.
 // A source advertises a shared array of machine names (null is This computer).
-// Unknown spaces stay visible until Herdr learns which machine they live on.
-export function visibleAgents(agents, spaces, source, layout, readShared) {
-  if (typeof source?.key !== 'string' || !source.key || typeof source.mod !== 'string' || !source.mod) return agents;
+export function rowFilter(source, layout, readShared) {
+  if (typeof source?.key !== 'string' || !source.key || typeof source.mod !== 'string' || !source.mod) return null;
   const value = readShared(source.key);
-  if (!Array.isArray(value) || !value.length || value.some((m) => m !== null && typeof m !== 'string')) return agents;
-  if (!shown(layout, source.mod)) return agents;
+  if (!Array.isArray(value) || !value.length || value.some((m) => m !== null && typeof m !== 'string')) return null;
+  if (!shown(layout, source.mod)) return null;
   const folded = new Set(value);
-  const machineOf = new Map(spaces.map((s) => [s.id, s.machine]));
-  return agents.filter((a) => !folded.has(machineOf.get(a.space)));
+  return ({ address }) => {
+    const slash = address.indexOf('/');
+    return !folded.has(slash < 0 ? null : address.slice(0, slash));
+  };
 }

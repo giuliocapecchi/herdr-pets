@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleAgents } from '../row-visibility.js';
+import { rowFilter } from '../row-visibility.js';
 
 const source = { mod: 'spaces-fixture', key: 'fixture.folded' };
 const block = { id: 'spaces', content: { mod: source.mod } };
 const layout = { children: [block] };
-const spaces = [{ id: 'here', machine: null }, { id: 'there', machine: 'remote' }];
-const agents = [{ space: 'here', pinned: true }, { space: 'there' }, { space: 'loading' }];
-const visible = (config, tree, value) => visibleAgents(agents, spaces, config, tree, () => value);
+const agents = [{ address: 't1', pinned: true }, { address: 'remote/t2' }, { address: 'other/t3' }];
+const visible = (config, tree, value) => agents.filter(rowFilter(config, tree, () => value) ?? (() => true));
 
 test('visibility is opt-in; a hidden or inactive source cannot hide agents', () => {
   assert.deepEqual(visible(undefined, layout, [null]), agents);
@@ -19,6 +18,12 @@ test('a visible source hides rows on only the folded machines, including pinned 
   assert.deepEqual(visible(source, layout, [null]), [agents[1], agents[2]]);
   assert.deepEqual(visible(source, { floating: [block] }, ['remote']), [agents[0], agents[2]]);
   assert.deepEqual(visible(source, layout, []), agents);
+});
+
+test('a remote helper is hidden by its own machine, not its parent’s', () => {
+  const helper = { address: 'remote/t4', parent: agents[0].address };
+  assert.deepEqual([agents[0], helper].filter(rowFilter(source, layout, () => ['remote'])), [agents[0]]);
+  assert.deepEqual([agents[0], helper].filter(rowFilter(source, layout, () => [null])), [helper]);
 });
 
 test('malformed input does not hide rows', () => {
