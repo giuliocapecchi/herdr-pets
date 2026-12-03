@@ -2,7 +2,7 @@
 // menu (the collection and the agent type). Each is a copy of the mod opened with its own prop
 // (parts.js), which main.js hands here.
 import { div, svg } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
+import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { agents, shared, setShared, openOverlay, closeOverlay, props, window, notify, appHome, readTextFile } from "herdr";
 import { validPet } from "./roll.js";
 import { SPECIES, rarity } from "./sprites.js";
@@ -12,8 +12,9 @@ import { collectionPage } from "./collection-view.js";
 import { poseOf } from "./sprite-view.js";
 import { SpriteCache } from "./sprite-cache.js";
 import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle } from "./options.js";
-import { parseCollection, entryId, swapChoices, restorePet, COLLECTION_PATH } from "./collection.js";
-import { CAST_KEY, overlayOf } from "./parts.js";
+import { parseCollection, entryId, swapChoices, restorePet, placePet, COLLECTION_PATH } from "./collection.js";
+import { checkSettings, makeClient, readSettings, SERVER_KEY } from "./server.js";
+import { CAST_KEY, PLACED_KEY, overlayOf } from "./parts.js";
 
 const DEX_RELOAD_MS = 10000;
 const SWAP_ROW_H = 45;
@@ -34,6 +35,13 @@ export const openCard = (address) =>
 export const openSwap = (address) =>
   openOverlay({ mod: "pets", kind: "popup", width: 290, height: 296, props: { petSwap: address } });
 
+// "Pets: connect to a server": every shown copy hears the command, only the first opens it.
+export function openServerSettings() {
+  if (Date.now() - (globalThis.__petsServerDlgAt ?? 0) < 300) return;
+  globalThis.__petsServerDlgAt = Date.now();
+  openOverlay({ mod: "pets", kind: "dialog", width: 460, height: 330, props: { serverSettings: true } });
+}
+
 export const openPetsMenu = () =>
   openOverlay({ mod: "pets", kind: "popup", width: 220, height: 230, props: { petsMenu: true } });
 
@@ -47,6 +55,7 @@ export class PetOverlay {
     // The card retries frames that failed to write on the same 30 s redraw as the list.
     if (this.kind === "petCard") cx.timer.every(30000, (cx) => cx.notify());
     if (this.kind === "petSwap" || this.kind === "collection") this.loadCollection(cx);
+    if (this.kind === "serverSettings") this.initSettings(cx);
     if (this.kind === "collection") {
       this.dex = { species: null, id: null };
       // Re-read while open, to show pets met meanwhile; not while the window is hidden.
@@ -59,6 +68,7 @@ export class PetOverlay {
       case "petCard": return this.card(t);
       case "petSwap": return this.swapMenu(t, props().petSwap);
       case "collection": return this.collection();
+      case "serverSettings": return this.settingsDialog(t);
       default: return this.menu(t);
     }
   }
@@ -108,11 +118,13 @@ export class PetOverlay {
     });
   }
 
+  // On a pet: swap it. On an egg queued for the server's pull: give it a pet instead (the pull stays).
   swapMenu(t, address) {
     const cast = shared(CAST_KEY) ?? {};
+    const egg = !validPet(cast[address]);
     const choices = this.col && !this.colError ? swapChoices(this.col, cast) : [];
     const menu = v_flex().w_full().p(5).bg(t.popover)
-      .child(div().px(8).pt(4).pb(6).flex_none().text_size(12).font_semibold().text_color(t.foreground).child("Swap pet"));
+      .child(div().px(8).pt(4).pb(6).flex_none().text_size(12).font_semibold().text_color(t.foreground).child(egg ? "Give this egg a pet" : "Swap pet"));
     const message = this.colError ? "Can't read the pet collection."
       : !this.col ? "Loading the collection…"
       : choices.length === 0 ? "No pets in the collection yet." : null;
@@ -125,8 +137,13 @@ export class PetOverlay {
         const species = SPECIES.find((s) => s.id === pet.species);
         return h_flex().id(`swap-${pet.id}`).h(SWAP_ROW_H).flex_none().px(8).gap(8).items_center().rounded(7)
           .when(!assigned, (el) => el.cursor_pointer().hover((el) => el.bg(t.hover)).on_click(() => {
-            const next = restorePet(shared(CAST_KEY) ?? {}, address, pet);
-            if (next && agents().some((a) => a.address === address)) setShared(CAST_KEY, next);
+            const now = shared(CAST_KEY) ?? {};
+            const next = egg ? placePet(now, address, pet) : restorePet(now, address, pet);
+            if (next && agents().some((a) => a.address === address)) {
+              // A pet already met isn't born: every list copy shows it without the hatch.
+              if (egg) setShared(PLACED_KEY, { ...(shared(PLACED_KEY) ?? {}), [address]: Date.now() });
+              setShared(CAST_KEY, next);
+            }
             else notify({ title: "Pets", body: "This pet swap is no longer available.", level: "error" });
             closeOverlay(props().overlay);
           }))
@@ -136,6 +153,57 @@ export class PetOverlay {
             .child(div().truncate().text_size(11).text_color(t.dim).child(assigned ? `${species.name} · Already assigned` : species.name)))
           .child(div().flex_none().text_size(11).text_color(assigned ? t.dim : tier.color).child(`${tier.name}${pet.shiny ? " ✦" : ""}`));
       })));
+  }
+
+  // "Pets: connect to a server": the address and the token. Saved only once the server has
+  // accepted the token, so a typo never leaves eggs waiting on a server that will refuse them.
+  initSettings(cx) {
+    const saved = readSettings(shared(SERVER_KEY));
+    this.url = InputState.new({ value: saved?.url ?? "", placeholder: "https://…/pets" });
+    this.token = InputState.new({ value: saved?.token ?? "", placeholder: "pets_…" });
+    this.token.set_masked(true);
+    for (const input of [this.url, this.token]) input.on("submit", () => this.saveSettings(cx));
+    this.url.focus();
+    this.result = null;
+  }
+
+  saveSettings(cx) {
+    let s;
+    try { s = checkSettings(this.url.value(), this.token.value()); } catch (e) { this.result = { error: true, text: e.message }; cx.notify(); return; }
+    this.result = { error: false, text: "Checking with the server…" };
+    cx.notify();
+    cx.spawn(async (cx) => {
+      const r = await makeClient({ ...s, fetch }).collection();
+      if (!r.ok && r.kind !== "question") {
+        this.result = { error: true, text: r.message };
+      } else {
+        setShared(SERVER_KEY, s);
+        this.result = { error: false, text: r.ok ? `Connected: ${r.pets.length} pets on the server. New eggs hatch with its pulls.`
+          : "Connected. Answer the question about your collection on the Pets page: until then eggs wait." };
+        notify({ title: "Pets", body: "Connected to the Pets server: new pets come from its pulls.", level: "info" });
+      }
+      cx.notify();
+    });
+  }
+
+  settingsDialog(t) {
+    const label = (text) => div().pt(12).pb(6).text_size(11.5).text_color(t.dim).child(text);
+    const field = (state) => Input.new(state).h(34).px(10).rounded(8).border_1().border_color(t.input).bg(t.background).text_size(12.5).text_color(t.foreground);
+    const button = (id, text, primary, action) => h_flex().id(id).h(32).px(14).items_center().rounded(8)
+      .border_1().border_color(primary ? t.solid : t.input).bg(primary ? t.solid : t.raised)
+      .text_color(primary ? t.solid_foreground : t.foreground).text_size(12.5).font_medium().cursor_pointer()
+      .hover((s) => s.opacity(0.88)).on_click(action).child(text);
+    return v_flex().w_full().p(18).bg(t.popover).text_color(t.foreground)
+      .child(div().text_size(15).font_semibold().child("Connect to a Pets server"))
+      .child(div().pt(6).text_size(12).text_color(t.dim).child("The server draws your pets: an egg hatches when it gives a pull. Make the token on the Pets page (Collega Herdr). Only the token is sent."))
+      .child(label("Server address"))
+      .child(field(this.url))
+      .child(label("Token"))
+      .child(field(this.token))
+      .when(Boolean(this.result), (el) => el.child(div().pt(10).text_size(12).text_color(this.result.error ? t.blocked : t.dim).child(this.result.text)))
+      .child(h_flex().pt(16).gap(8).justify_end()
+        .child(button("pets-server-close", "Close", false, () => closeOverlay(props().overlay)))
+        .child(button("pets-server-save", "Connect", true, (_e, cx) => this.saveSettings(cx))));
   }
 
   // The ✦ menu of the list's heading: the collection, and how every copy shows the agent type.

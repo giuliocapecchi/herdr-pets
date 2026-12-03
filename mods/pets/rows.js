@@ -12,8 +12,10 @@ import { hatchStage, HATCH_STEPS } from "./hatch.js";
 import { AGENT_TYPE_KEY, agentTypeStyle, styleFromCommand } from "./options.js";
 import { saveNew, makeRecorder, COLLECTION_PATH } from "./collection.js";
 import { SpriteCache } from "./sprite-cache.js";
-import { openCard, openCollection, openPetsMenu, openSwap } from "./overlays.js";
-import { CAST_KEY, starsOf } from "./parts.js";
+import { openCard, openCollection, openPetsMenu, openSwap, openServerSettings } from "./overlays.js";
+import { readSettings, makeClient, syncCollection, SERVER_KEY, WHERE_KEY, BACKUP_PATH } from "./server.js";
+import { QUEUE_KEY, nextQueue, makePuller } from "./queue.js";
+import { CAST_KEY, HATCH_MAX_MS, PLACED_KEY, starsOf } from "./parts.js";
 
 // A wide row is this tall for its 32px pet (upstream's is 30px, for a 15px icon).
 export const PET_ROW_H = 40;
@@ -28,6 +30,26 @@ function icon(p, size, color) {
 }
 
 const typeStyle = () => agentTypeStyle(shared(AGENT_TYPE_KEY));
+
+// Server mode: how often the local collection.json is brought in line with the server (pulls made
+// on the Pets page show up here), and what each refusal tells the person, once per change.
+const SYNC_MS = 5 * 60_000;
+const SERVER_SAYS = {
+  unreachable: "Pets server not reachable: eggs wait in the queue and hatch when it's back.",
+  token: "The Pets server refused the token (revoked, replaced or expired): make a new one on the Pets page and run \"Pets: connect to a server\" again.",
+  question: "Answer the question about your collection on the Pets page: until then eggs wait.",
+  server: "The Pets server answered with an error: eggs wait.",
+};
+const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const settings = () => readSettings(shared(SERVER_KEY));
+// Not a map, it only costs the agent names of pulled pets in collection.json: said, not fatal.
+function readWhere() {
+  const w = shared(WHERE_KEY);
+  if (w === undefined || w === null) return {};
+  if (typeof w === "object" && !Array.isArray(w)) return w;
+  console.warn(`pets: ${WHERE_KEY} isn't a map; pulled pets lose their agent names`);
+  return {};
+}
 
 export class PetRows {
   // cx: the list copy's AsyncContext from init(); persist: false under `herdr-app check`.
@@ -48,6 +70,8 @@ export class PetRows {
       for (;;) {
         const command = await nextCommand();
         if (command === "collection") openCollection();
+        if (command === "server-connect") openServerSettings();
+        if (command === "server-disconnect") disconnect();
         const style = styleFromCommand(command);
         if (style) setShared(AGENT_TYPE_KEY, style);
         cx.notify();
@@ -62,13 +86,71 @@ export class PetRows {
     this.rest = rested(this.rest, list);
     // A pet goes only when its terminal is gone and its machine has answered: right after a start,
     // and while a remote machine is still loading or unreachable, every pet stays.
-    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), dropPredicate(all, machines()), Math.random, hatchedBy(list, all, this.rest));
-    if (r.corrupt) console.warn("pets: the stored pets weren't readable; every agent rolled a new one");
-    for (const a of r.rerolled) console.warn(`pets: the stored pet for ${a} was unreadable; rolled a new one`);
+    // Server mode: nothing is rolled here, a ready egg waits for the server's pull (serve()).
+    const server = settings();
+    const r = reconcile(shared(CAST_KEY), list.map((a) => a.address), dropPredicate(all, machines()), server ? null : Math.random, hatchedBy(list, all, this.rest));
+    const instead = server ? "it waits for a pull from the server" : "rolled a new one";
+    if (r.corrupt) console.warn(`pets: the stored pets weren't readable; for every agent ${instead}`);
+    for (const a of r.rerolled) console.warn(`pets: the stored pet for ${a} was unreadable; ${instead}`);
     if (r.changed) setShared(CAST_KEY, r.cast);
     this.cast = r.cast;
     this.hatch(list);
-    this.record(list);
+    if (server) this.serve(server, list, r.waiting, list.map((a) => a.address).filter((a) => !r.cast[a]));
+    else this.record(list);
+  }
+
+  // Server mode, each render: the ready eggs join the queue (shared, oldest first), one engine per
+  // Herdr session asks the server for a pull for the first, and collection.json follows the server.
+  serve(saved, list, waiting, eggs) {
+    const q = nextQueue(shared(QUEUE_KEY), waiting, eggs);
+    const stored = shared(QUEUE_KEY);
+    if (!Array.isArray(stored) || stored.length !== q.length || stored.some((a, i) => a !== q[i])) setShared(QUEUE_KEY, q);
+    if (checking()) return;
+    const eng = engineFor(saved);
+    for (const a of list) eng.places.set(a.address, { agent: a.program?.name ?? "", place: a.space_name ?? "" });
+    if (Date.now() - eng.syncedAt > SYNC_MS) this.sync(eng);
+    if (!q.length) return;
+    this.cx.spawn(async (cx) => {
+      if (await eng.puller.tick(() => shared(QUEUE_KEY) ?? [])) { eng.syncedAt = 0; cx.notify(); }
+      // Wake when the next pull is due (or the next retry): the egg hatches by itself then.
+      const at = Math.max(eng.puller.retryAt(), Date.now() + 1000);
+      if (this.wakeAt > Date.now() && this.wakeAt <= at) return;
+      this.wakeAt = at;
+      cx.timer.after(at - Date.now(), (cx) => cx.notify());
+    });
+  }
+
+  sync(eng) {
+    eng.syncedAt = Date.now();
+    this.cx.spawn(async (cx) => {
+      const home = appHome();
+      let r;
+      try {
+        r = await syncCollection({ client: eng.client, read: readTextFile, write: writeTextFile,
+          path: `${home}/${COLLECTION_PATH}`, backupPath: `${home}/${BACKUP_PATH}`, where: readWhere(),
+          current: () => globalThis.__petsServer === eng && engineKey(settings() ?? {}) === eng.key });
+      } catch (e) { r = { ok: false, kind: "server", message: `couldn't write the pet collection: ${e?.message ?? e}` }; }
+      // The settings changed meanwhile: this engine is gone, the new one syncs on its own.
+      if (r.kind === "stale") return;
+      eng.report(r.ok ? { kind: "ok" } : r, "sync");
+      // A failed sync is tried again sooner than the regular one.
+      if (!r.ok) eng.syncedAt = Date.now() - SYNC_MS + 30_000;
+      cx.notify();
+    });
+  }
+
+  // The server's state for the list: an error, the question, or the eggs waiting for a pull.
+  serverLine() {
+    const saved = settings();
+    if (!saved) return null;
+    const eng = globalThis.__petsServer;
+    const q = shared(QUEUE_KEY) ?? [];
+    const bad = eng?.key === engineKey(saved) ? eng.problem() : null;
+    if (bad) return { error: true, text: SERVER_SAYS[bad.kind] ?? bad.message };
+    if (!q.length) return null;
+    const st = eng?.puller.status();
+    const eggs = q.length === 1 ? "1 egg waits" : `${q.length} eggs wait`;
+    return { error: false, text: st?.kind === "wait" ? `${eggs} for a pull · next at ${clock(st.next)}` : `${eggs} for a pull` };
   }
 
   // The rowVisibility prop's filter (row-visibility.js), or null when every row shows.
@@ -88,9 +170,13 @@ export class PetRows {
   hatch(list) {
     const now = Date.now();
     // A hatch whose agent left, or that is long over, is forgotten.
-    for (const [address, start] of this.hatching) if (!this.listed.has(address) || now - start > 10000) this.hatching.delete(address);
+    for (const [address, start] of this.hatching) if (!this.listed.has(address) || now - start > HATCH_MAX_MS) this.hatching.delete(address);
+    // An egg given a pet from the collection skips the hatch; a mark outlives every copy's render, then goes.
+    const placed = shared(PLACED_KEY) ?? {};
+    const fresh = Object.fromEntries(Object.entries(placed).filter(([, at]) => now - at < HATCH_MAX_MS));
+    if (Object.keys(fresh).length !== Object.keys(placed).length) setShared(PLACED_KEY, fresh);
     for (const a of list) {
-      if (!this.eggs.has(a.address) || !this.cast[a.address] || this.hatching.has(a.address)) continue;
+      if (!this.eggs.has(a.address) || !this.cast[a.address] || this.hatching.has(a.address) || fresh[a.address]) continue;
       this.hatching.set(a.address, now);
       for (const ms of HATCH_STEPS) this.cx.timer.after(ms, (cx) => cx.notify());
     }
@@ -150,7 +236,13 @@ export class PetRows {
     return this.sprites.sprite(EGG, "egg", size) ?? fallback;
   }
 
-  // Right-click on a pet: swap it for one from the collection (not mid-hatch).
+  // Server mode: whether this egg is queued for a pull.
+  queued(address) {
+    return Boolean(settings()) && (shared(QUEUE_KEY) ?? []).includes(address);
+  }
+
+  // Right-click on a pet: swap it for one from the collection (not mid-hatch). On a queued egg:
+  // give it a pet from the collection instead of a pull.
   swapTarget(address) {
     return (_e, cx) => {
       cx.stop_propagation();
@@ -174,17 +266,27 @@ export class PetRows {
   // a click opens its card, a right-click swaps it. An egg says when it hatches.
   rowPet(t, a, fallback) {
     const p = this.cast[a.address];
+    const line = !p && this.queued(a.address) ? this.serverLine() : null;
+    const sprite = this.pet(a.address, a.status, ROW_SPRITE, fallback ?? div().size(16));
     return div().id(`pet-${a.address}`).flex_none().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover))
       .when(Boolean(p), (el) => el.on_mouse_down("right", this.swapTarget(a.address))
         .tooltip(`${p.name} · ${rarity(p.rarity)?.name ?? p.rarity} · Right-click to swap`))
-      .when(!p, (el) => el.tooltip("An egg: it hatches at your first prompt, when Herdr sees this agent go from waiting to working"))
+      .when(!p && this.queued(a.address), (el) => el.on_mouse_down("right", this.swapTarget(a.address))
+        .tooltip(`${line?.text ?? "Waiting for a pull from the Pets server"} · Right-click to give it a pet from your collection`))
+      .when(!p && !this.queued(a.address), (el) => el.tooltip("An egg: it hatches at your first prompt, when Herdr sees this agent go from waiting to working"))
       .on_click((_e, cx) => { cx.stop_propagation(); if (p) openCard(a.address); })
-      .child(this.badged(t, this.pet(a.address, a.status, ROW_SPRITE, fallback ?? div().size(16)), a, ROW_SPRITE));
+      // A queued egg is ringed in red while the server can't give it a pet (the tooltip says why);
+      // the ring is on the egg itself, under the agent-type badge.
+      .child(this.badged(t, line?.error ? div().rounded(6).border(2).border_color(t.blocked).child(sprite) : sprite, a, ROW_SPRITE));
   }
 
   // A sub-agent with a pane (listed) shows its pet, whose click opens its card; one without a pane,
   // or parked since, keeps its program icon (`fallback`).
   subPet(k, status, fallback) {
+    if (this.listed.has(k.address) && !this.cast[k.address] && this.queued(k.address)) {
+      return div().id(`pet-${k.address}`).cursor_pointer().on_mouse_down("right", this.swapTarget(k.address))
+        .child(this.pet(k.address, status, SMALL_SPRITE, fallback ?? div().size(14)));
+    }
     if (!this.listed.has(k.address) || !this.cast[k.address]) return fallback;
     return div().id(`pet-${k.address}`).cursor_pointer()
       .on_click((_e, cx) => { cx.stop_propagation(); openCard(k.address); })
@@ -197,7 +299,7 @@ export class PetRows {
     const pet = this.pet(a.address, a.status, SMALL_SPRITE, null);
     if (!pet) return fallback;
     return div().id(`rail-pet-${a.address}`).flex_none()
-      .when(Boolean(this.cast[a.address]), (el) => el.on_mouse_down("right", this.swapTarget(a.address)))
+      .when(Boolean(this.cast[a.address]) || this.queued(a.address), (el) => el.on_mouse_down("right", this.swapTarget(a.address)))
       .child(this.badged(t, pet, a, SMALL_SPRITE));
   }
 
@@ -236,10 +338,61 @@ export class PetRows {
       .child(sort);
   }
 
-  // Upstream says nothing when agents exist but none shows: say they're on folded machines.
+  // Upstream says nothing when agents exist but none shows: say they're on folded machines. In
+  // server mode, also how many eggs wait for a pull. A server error isn't written here: the queued
+  // eggs are ringed in red and say why on hover, and a notification goes out once per change.
   hiddenNote(el, t, narrow) {
+    const line = narrow ? null : this.serverLine();
+    if (line && !line.error) el = el.child(div().id("pets-server-line").px(16).pb(4).text_size(12).line_height("18px")
+      .text_color(t.dim).child(line.text));
     if (narrow || !allHidden(agents(), this.filter())) return el;
     return el.child(div().px(16).text_size(12).line_height("18px").text_color(t.dim)
       .child("Agents are hidden on collapsed machines. Expand a machine to see them."));
   }
+}
+
+// The server engine: one per Herdr session and per address and token (globalThis is shared by every
+// copy, so two list copies never pull twice), replaced when the settings or this code change.
+const engineKey = (s) => `${s.url}|${s.token}`;
+function engineFor(settings) {
+  const key = engineKey(settings);
+  const old = globalThis.__petsServer;
+  if (old?.key === key && old.make === makePuller) return old;
+  const client = makeClient({ ...settings, fetch });
+  const problems = {};
+  const eng = {
+    key, make: makePuller, client, syncedAt: 0, places: new Map(),
+    // A refusal from the puller or the sync: logged and shown once when it starts; the list shows it
+    // until a later answer from the same source clears it.
+    report(r, from) {
+      const was = problems[from]?.kind;
+      const other = Object.entries(problems).some(([k, p]) => k !== from && p?.kind === r.kind);
+      problems[from] = r.kind === "ok" || r.kind === "wait" ? null : r;
+      if (!problems[from] || r.kind === was || other) return;
+      console.error(`pets: server ${from}: ${r.kind}: ${r.message ?? ""}`);
+      notify({ title: "Pets", body: `${SERVER_SAYS[r.kind] ?? r.message}${r.message && SERVER_SAYS[r.kind] ? ` (${r.message})` : ""}`, level: "error" });
+    },
+    problem: () => problems.pull ?? problems.sync ?? null,
+  };
+  eng.puller = makePuller({
+    pull: () => client.pull(),
+    onStatus: (st) => eng.report(st, "pull"),
+    onPet: (address, pet) => {
+      const cast = shared(CAST_KEY) ?? {};
+      if (cast[address]) return; // given a pet from the collection meanwhile: this one stays on the server
+      setShared(CAST_KEY, { ...cast, [address]: pet });
+      setShared(WHERE_KEY, { ...readWhere(), [pet.id]: eng.places.get(address) ?? { agent: "", place: "" } });
+    },
+  });
+  globalThis.__petsServer = eng;
+  return eng;
+}
+
+// "Pets: disconnect from the server": back to rolling locally. Queued eggs hatch at the next render.
+function disconnect() {
+  if (!settings()) return;
+  setShared(SERVER_KEY, null);
+  globalThis.__petsServer = null;
+  setShared(QUEUE_KEY, []);
+  notify({ title: "Pets", body: "Disconnected from the Pets server: pets are rolled on this computer again.", level: "info" });
 }

@@ -188,3 +188,15 @@ test("an unreadable stored pet goes even while its agent is still an egg, so the
   assert.deepEqual(r.rerolled, ["t1"]);
   assert.equal(r.changed, true);
 });
+
+test("in server mode (no rnd) nothing is rolled: an agent ready to hatch waits as an egg, listed in waiting", () => {
+  const kept = { ...rollPet(mulberry32(9)), id: "kept" };
+  const r = reconcile({ t1: kept }, ["t1", "t2", "t3"], null, null, (a) => a !== "t3");
+  assert.deepEqual(r.cast, { t1: kept });
+  assert.deepEqual(r.waiting, ["t2"]);
+  assert.equal(r.changed, false);
+});
+
+test("in local mode nobody waits", () => {
+  assert.deepEqual(reconcile({}, ["t1"], null, mulberry32(10)).waiting, []);
+});

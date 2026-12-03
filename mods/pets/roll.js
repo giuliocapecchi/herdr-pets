@@ -94,11 +94,13 @@ export function hatchedBy(agents, terminals, rest) {
 // start. A listed agent always keeps its pet. Listed agents without a valid pet get one; rerolled
 // names the addresses whose stored pet was unreadable, corrupt says the whole stored cast was.
 // hatched(address): whether that agent has had a prompt; until then it gets no pet (an egg shows).
+// rnd null (server mode): nothing is rolled here; an agent ready to hatch stays an egg and is listed
+// in `waiting`, for the server's pull (queue.js).
 export function reconcile(stored, agents, canDrop, rnd, hatched = () => true) {
   const corrupt = stored !== null && stored !== undefined && (typeof stored !== "object" || Array.isArray(stored));
   const cast = corrupt || !stored ? {} : { ...stored };
   const listed = new Set(agents);
-  const rerolled = [];
+  const rerolled = [], waiting = [];
   let changed = corrupt;
   if (canDrop) for (const address of Object.keys(cast)) {
     if (!listed.has(address) && canDrop(address)) { delete cast[address]; changed = true; }
@@ -108,8 +110,9 @@ export function reconcile(stored, agents, canDrop, rnd, hatched = () => true) {
     // An unreadable entry goes now, egg or not: everything else may trust that a pet is a pet.
     if (cast[address] !== undefined) { rerolled.push(address); delete cast[address]; changed = true; }
     if (!hatched(address)) continue;
+    if (rnd === null) { waiting.push(address); continue; }
     cast[address] = { ...rollPet(rnd), id: randomUUID() };
     changed = true;
   }
-  return { cast, changed, rerolled, corrupt };
+  return { cast, changed, rerolled, corrupt, waiting };
 }

@@ -70,6 +70,13 @@ export function restorePet(cast, address, pet) {
   return { ...cast, [address]: pet };
 }
 
+// Server mode: a queued egg takes a pet from the collection instead of waiting for a pull (the
+// pull stays). Null when the agent already has a pet or that pet is out with another agent.
+export function placePet(cast, address, pet) {
+  if (validPet(cast[address]) || assignedIds(cast).has(pet.id)) return null;
+  return { ...cast, [address]: pet };
+}
+
 // Which of two pets is better: rarity first, then shiny, then the higher stat total.
 export function better(a, b) {
   return (RANK[a.rarity] - RANK[b.rarity]) || (Number(a.shiny) - Number(b.shiny)) || (total(a.stats) - total(b.stats));

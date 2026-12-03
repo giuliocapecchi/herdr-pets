@@ -13,6 +13,7 @@ The mod lives in `mods/pets/`. Most of it is plain JavaScript with no Herdr in i
 | `store.js` | Writing sprites as SVG files under `data/pets/sprites/`, once |
 | `fx.js` | The rarity effects (light, beams, holographic sheen, glow) as SVG pictures |
 | `collection.js` | The collection file and its save queue |
+| `server.js`, `queue.js` | Server mode (optional): the client, syncing the collection, and the eggs queued for a pull |
 | `radar.js`, `hatch.js`, `options.js`, `runs.js` | The stats pentagon, the hatching steps, the agent type styles, sprite runs |
 | `parts.js`, `row-visibility.js` | Stars after a pet's name, which overlay a copy is; hiding rows on folded machines |
 
