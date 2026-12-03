@@ -1,5 +1,5 @@
 // Herdr Pets: the agents list where every agent draws a pixel-art pet with a rarity.
-// Built on Herdr's `agents` mod (0.1.18), with rows that lead with the tab's name.
+// Built on Herdr's `agents` mod (0.1.19), with rows that lead with the tab's name.
 // Agents in grouped or priority views; parents take their most urgent sub-agent's place.
 
 import { View, div, image, svg } from "gpui-kit";
