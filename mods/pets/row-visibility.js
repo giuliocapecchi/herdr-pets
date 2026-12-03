@@ -23,3 +23,6 @@ export function rowFilter(source, layout, readShared) {
     return !folded.has(slash < 0 ? null : address.slice(0, slash));
   };
 }
+
+// Every agent is on a folded machine: the list is empty, though agents exist (filter: rowFilter's).
+export const allHidden = (list, filter) => Boolean(filter) && list.length > 0 && !list.some(filter);

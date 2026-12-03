@@ -13,7 +13,7 @@
 
 ## Install
 
-Made for Herdr 0.1.19 (0.1.18 works too). Tested on Linux; macOS should work but is untested.
+Made for Herdr 0.1.19 and its new sidebar (older versions can't load it). Tested on Linux; macOS should work but is untested.
 
 Find it in the [Herdr gallery](https://herdr.dev/gallery/) and copy its prompt, or tell your agent in Herdr:
 
@@ -61,7 +61,7 @@ Click a pet for its card: its name, species, five stats and a line of its own. E
 
 ## Collection
 
-Every pet you meet is kept. Open the collection with ✦ in the agents list, or **Pets: collection** in the command palette: each species shows the best pet you met of it, or a shadow until you meet one.
+Every pet you meet is kept. Open the collection from the ✦ menu in the agents list's heading, or **Pets: collection** in the command palette: each species shows the best pet you met of it, or a shadow until you meet one.
 
 <p align="center"><img src="docs/collection.png" alt="The collection: 18 species, 13 met, a Legendary dragon shown on the right" width="900"></p>
 
@@ -77,7 +77,7 @@ From Uncommon up, pets wear one of seven hats, and every pet has one of six eye 
 ## Credits
 
 - The species and stats follow Claude Code's `/buddy`; the odds are kinder. The pixel art is original.
-- `mods/pets/main.js` is a modified copy of Herdr's own `agents` mod (Apache-2.0); see [NOTICE](NOTICE).
+- `mods/pets/` is built on a copy of Herdr's own `sheet-side` mod (Apache-2.0): `main.js` and `agents.js` with a few lines marked `// pets:`, `menus.js`, `sidebar.js` and `spaces.js` unchanged; see [NOTICE](NOTICE).
 
 ## License
 
