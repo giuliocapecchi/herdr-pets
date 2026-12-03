@@ -205,12 +205,14 @@ export class PetRows {
   // logo before it, "line" adds a line with the program; the stars go under the title, or after
   // the program on that line.
   title(t, a, inner) {
+    const TITLE_MIN = 56;
     const style = typeStyle();
     const p = this.cast[a.address];
     const stars = starsOf(p);
-    const starLabel = () => div().flex_none().text_size(10).line_height("12px").text_color(rarity(p.rarity)?.color ?? t.dim).child(stars);
+    const starLabel = () => div().flex_none().whitespace_nowrap().text_size(10).line_height("12px").text_color(rarity(p.rarity)?.color ?? t.dim).child(stars);
     const logo = style === "inline" ? icon(a.program, 13, t.muted) : null;
-    return v_flex().flex_1().min_w(0).justify_center()
+    // min_w: the name and the stars keep room next to the machine label, time and helpers.
+    return v_flex().flex_1().min_w(TITLE_MIN).justify_center()
       .child(h_flex().w_full().min_w(0).gap(6).items_center().when(Boolean(logo), (el) => el.child(logo)).child(inner))
       .when(style === "line", (el) => el.child(h_flex().min_w(0).gap(5).items_center().text_size(11).text_color(t.dim)
         .child(icon(a.program, 11, t.dim) ?? div())

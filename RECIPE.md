@@ -119,7 +119,8 @@ agent, the list says they are on collapsed machines. Omit it to keep the default
     gets ✦ before it (`beside`); the empty list says when `rowVisibility` hides every agent (`hiddenNote`).
   - `agents.js`: import `rows.js`; `AgentList` makes a `PetRows`; in `row`, the pet replaces the icon
     (`rowPet`), the row is `PET_ROW_H` (40) tall, the title is wrapped by `title` (agent type, stars), and
-    `typeRight` adds the "right" logo; in `subRow`, `subPet`; in `rows`, `see` gives every agent its pet
+    `typeRight` adds the "right" logo, the machine label truncates instead of squeezing the title;
+    in `subRow`, `subPet`; in `rows`, `see` gives every agent its pet
     before any filtering, `visible` applies `rowVisibility` to helpers and rows, and the rail cell shows
     `railPet`.
   Overlays upstream opens as `mod: "sheet-side"` (machines, space menus) or `mod: "agents"` (sort) stay
