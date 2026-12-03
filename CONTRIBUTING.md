@@ -14,14 +14,15 @@ The mod lives in `mods/pets/`. Most of it is plain JavaScript with no Herdr in i
 | `fx.js` | The rarity effects (light, beams, holographic sheen, glow) as SVG pictures |
 | `collection.js` | The collection file and its save queue |
 | `radar.js`, `hatch.js`, `options.js`, `runs.js` | The stats pentagon, the hatching steps, the agent type styles, sprite runs |
+| `parts.js`, `row-visibility.js` | Stars after a pet's name, which overlay a copy is; hiding rows on folded machines |
 
-The views use Herdr's `gpui-kit` and only run inside Herdr: `main.js` (the agents list, a modified copy of Herdr's `agents` mod), `card.js`, `collection-view.js`, `holo.js` and `sprite-view.js`. `RECIPE.md` describes the whole mod in words, the way Herdr's gallery expects.
+The views use Herdr's `gpui-kit` and only run inside Herdr. `main.js`, `agents.js`, `menus.js`, `sidebar.js` and `spaces.js` are Herdr's `sheet-side` mod (0.1.19), unchanged except the lines marked `// pets:` in `main.js` and `agents.js`: keep pets' code out of them, in `rows.js` (the pets in the list), `overlays.js` (card, swap menu, collection, ✦ menu) and `sprite-cache.js`, and keep the hooks few, each line marked. The other views are `card.js`, `collection-view.js`, `holo.js` and `sprite-view.js`. `RECIPE.md` describes the whole mod in words, the way Herdr's gallery expects.
 
 ## Try a change
 
 ```sh
 node --test mods/pets/tests/*.test.js   # the pure modules
-herdr-app check mods/pets               # Herdr loads the mod and reports what's wrong
+herdr-app check mods/pets               # Herdr (0.1.19) loads the mod and reports what's wrong
 ./install.sh                            # copies it into Herdr, which reloads it at once
 ```
 
