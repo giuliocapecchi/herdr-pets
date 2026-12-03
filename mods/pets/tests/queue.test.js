@@ -60,6 +60,15 @@ test("a ready pull hatches the first egg, then the next waits for the time the s
   assert.equal(r.asked.length, 2);
 });
 
+test("with more packs in the pile, the next egg hatches straight away instead of waiting for the refill", async () => {
+  const refill = new Date(T0 + 120_000).toISOString();
+  const r = rig([{ ok: true, pet: pet("a"), pulls: { ready: true, stock: 2, next: refill } }, { ok: true, pet: pet("b"), pulls: { ready: true, stock: 1, next: refill } }]);
+  assert.equal(await r.tick(), true);
+  assert.equal(await r.tick(), true);
+  assert.deepEqual(r.got, [["t1", "a"], ["t2", "b"]]);
+  assert.deepEqual(r.asked, [T0, T0]);
+});
+
 test("no pull: the egg stays queued and the puller waits until the server's next", async () => {
   const next = new Date(T0 + 90_000).toISOString();
   const r = rig([{ ok: false, kind: "wait", next }, { ok: true, pet: pet("a"), pulls: { next: null } }]);

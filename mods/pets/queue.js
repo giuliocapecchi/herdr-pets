@@ -62,7 +62,8 @@ export function makePuller({ pull, now = Date.now, onPet, onStatus }) {
           return false;
         }
         if (r.ok) {
-          const next = r.pulls?.next ? Date.parse(r.pulls.next) : now();
+          // Packs pile up on the server: with one still there the next egg asks now, else at the refill.
+          const next = r.pulls?.ready || !r.pulls?.next ? now() : Date.parse(r.pulls.next);
           retryAt = Number.isNaN(next) ? now() : next;
           const to = targetOf(getQueue(), first);
           if (to !== null) onPet(to, r.pet);
