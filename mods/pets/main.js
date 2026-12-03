@@ -9,6 +9,7 @@ import { reconcile, dropPredicate, hatchedBy, rested, validPet } from "./roll.js
 import { petImage, poseOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
 import { SPECIES, rarity } from "./sprites.js";
+import { rowFilter } from "./row-visibility.js";
 import { petCard, POPUP_W, POPUP_H } from "./card.js";
 import { animates } from "./holo.js";
 import { FX_DIR } from "./fx.js";
@@ -513,13 +514,22 @@ export default class Pets extends View {
     const sort = sortOf();
     let list = agents();
     this.listed = new Map(list.map((a) => [a.address, a.status]));
-    const all = terminals();
+    let all = terminals();
     this.cast = this.castFor(list, all);
     this.hatch(list, cx);
     this.record(list, cx);
     const shown = focused()?.agent;
     const now = Date.now();
     this.track(list, now);
+    // Visibility is presentation only; pet and status bookkeeping saw every agent.
+    const rowVisibility = props()?.rowVisibility;
+    const beforeFilter = list.length;
+    const visible = rowVisibility && rowFilter(rowVisibility, layout(), shared);
+    if (visible) {
+      list = list.filter(visible);
+      all = all.filter(visible); // Helpers can be on a different machine from their parent.
+    }
+    const allHidden = beforeFilter > 0 && list.length === 0;
     // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
     // it, it gets no row of its own, unless it's pinned.
     const nested = new Set(collapsed ? [] : list.flatMap((a) => this.tree(all, a.address).map((s) => s.t.address)));
@@ -782,7 +792,9 @@ export default class Pets extends View {
         ),
       )
       .when(list.length === 0 && !collapsed, (el) =>
-        el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
+        el.child(div().px(12).text_size(12).text_color(t.dim).child(allHidden
+          ? "Agents are hidden on collapsed machines. Expand a machine to see them."
+          : "No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
       .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows))
       .when(collapsed, (el) =>
