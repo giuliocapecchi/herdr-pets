@@ -101,9 +101,10 @@ rows; it does not stop agents or change their pets or collection. Omit it to kee
 
 ## Built from
 
-- Layout `pets`: Herdr's `main` (0.1.18) with the `agents` block's content set to `{ "mod": "pets" }`;
+- Layout `pets`: Herdr's classic `main` (0.1.18; 0.1.19 still ships its mods, but its own `main` is
+  built on `sheet-side` and `sheet-tabs`) with the `agents` block's content set to `{ "mod": "pets" }`;
   preview `layouts/pets.svg`.
-- Mod `pets`: a copy of Herdr's `agents` mod (0.1.18) plus `sprites.js` (species, palettes, hats, eyes,
+- Mod `pets`: a copy of Herdr's `agents` mod (0.1.19, unchanged since 0.1.18) plus `sprites.js` (species, palettes, hats, eyes,
   `compose(pet, pose, frame)` → 24×24 colour grid), `roll.js` (`rollPet`, `reconcile`), `runs.js`,
   `store.js` (grid → SVG of `<rect>` runs) and `card.js`. `install.sh` checks the mod in a staging
   folder before anything moves and marks its install with `mods/pets/.herdr-pets`.
