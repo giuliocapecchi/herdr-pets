@@ -13,5 +13,5 @@ export function starsOf(pet) {
 }
 
 // The overlays this mod opens on itself, each named by the prop it's opened with.
-export const OVERLAYS = ["petCard", "petSwap", "collection", "petsMenu"];
+export const OVERLAYS = ["petCard", "petSwap", "collection", "petsMenu", "serverSettings"];
 export const overlayOf = (props) => OVERLAYS.find((k) => Boolean(props?.[k])) ?? null;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCollection, addPets, swapChoices, restorePet, entryId, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
+import { parseCollection, addPets, swapChoices, restorePet, placePet, entryId, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
 import { reconcile } from "../roll.js";
 
 const pet = (over = {}) => ({ species: "cat", rarity: "common", eyes: "dot", hat: null, shiny: false, name: "Pepper", stats: [10, 20, 30, 40, 50], ...over });
@@ -246,4 +246,12 @@ test("the recorder hands over what it still has to save", () => {
   const rec = makeRecorder({ save: async () => 0 });
   rec.see([item("t1"), item("t2", { name: "B" })]);
   assert.deepEqual(rec.items().map((i) => i.address), ["t1", "t2"]);
+});
+
+test("placePet puts a collection pet on a queued egg; not on an agent that has a pet, nor a pet already out", () => {
+  const out = { ...pet({ name: "Out" }), id: "out" };
+  const mine = { ...pet({ name: "Mine" }), id: "mine" };
+  assert.deepEqual(placePet({ t1: out }, "t2", mine), { t1: out, t2: mine });
+  assert.equal(placePet({ t1: out }, "t1", mine), null);
+  assert.equal(placePet({ t1: out }, "t2", out), null);
 });
