@@ -85,6 +85,20 @@ like Claude Code's old `/buddy`. Click a pet for its card.
 - Pets are kept by terminal address: a shell left open after its agent exits keeps the pet for the
   next agent started in it.
 
+### Optional machine visibility
+
+A layout can connect the Agents list to another visible mod's machine fold state. Set these
+`props` on the `pets` block (these names are examples):
+
+```json
+{"rowVisibility": {"mod": "my-spaces", "key": "my-spaces.foldedMachines"}}
+```
+
+The named mod publishes an array of folded machine names to the shared key (`null` means
+**This computer**; an empty array shows all). Pets ignores the setting if the source block is
+not shown or the value is invalid. The setting affects sidebar rows only, including pinned
+rows; it does not stop agents or change their pets or collection. Omit it to keep the default.
+
 ## Built from
 
 - Layout `pets`: Herdr's `main` (0.1.18) with the `agents` block's content set to `{ "mod": "pets" }`;

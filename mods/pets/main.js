@@ -9,6 +9,7 @@ import { reconcile, dropPredicate, hatchedBy, rested, validPet } from "./roll.js
 import { petImage, poseOf } from "./sprite-view.js";
 import { makeStore, spriteKey, SPRITE_DIR, framesOf, EGG } from "./store.js";
 import { SPECIES, rarity } from "./sprites.js";
+import { visibleAgents } from "./row-visibility.js";
 import { petCard, POPUP_W, POPUP_H } from "./card.js";
 import { animates } from "./holo.js";
 import { FX_DIR } from "./fx.js";
@@ -520,6 +521,12 @@ export default class Pets extends View {
     const shown = focused()?.agent;
     const now = Date.now();
     this.track(list, now);
+    // Visibility is presentation only; pet and status bookkeeping saw every agent.
+    const spaceList = spaces();
+    const rowVisibility = props()?.rowVisibility;
+    const beforeFilter = list.length;
+    if (rowVisibility) list = visibleAgents(list, spaceList, rowVisibility, layout(), shared);
+    const allHidden = beforeFilter > 0 && list.length === 0;
     // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
     // it, it gets no row of its own, unless it's pinned.
     const nested = new Set(collapsed ? [] : list.flatMap((a) => this.tree(all, a.address).map((s) => s.t.address)));
@@ -574,7 +581,7 @@ export default class Pets extends View {
     // number unless two rows of one space would otherwise read the same.
     // Read the pane snapshot once: every host read copies the whole list into JS.
     const leads = leadPanes(panes());
-    const tabs = new Map(spaces().flatMap(s => s.tabs).map(tab => [tab.id, tab]));
+    const tabs = new Map(spaceList.flatMap(s => s.tabs).map(tab => [tab.id, tab]));
     const labels = new Map(list.map(a => {
       const tab = tabs.get(a.tab);
       const many = tabCounts.get(a.tab) > 1;
@@ -782,7 +789,9 @@ export default class Pets extends View {
         ),
       )
       .when(list.length === 0 && !collapsed, (el) =>
-        el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
+        el.child(div().px(12).text_size(12).text_color(t.dim).child(allHidden
+          ? "Agents are hidden on collapsed machines. Expand a machine to see them."
+          : "No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
       .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows))
       .when(collapsed, (el) =>
