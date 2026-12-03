@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Herdr-0.1.19-4e7a32" alt="Herdr 0.1.19">
+  <img src="https://img.shields.io/badge/Herdr-0.1.19%20%7C%200.1.20-4e7a32" alt="Herdr 0.1.19 | 0.1.20">
   <img src="https://img.shields.io/badge/license-MIT-a8875a" alt="MIT license">
 </p>
 
@@ -13,7 +13,7 @@
 
 ## Install
 
-Made for Herdr 0.1.19 and its new sidebar (older versions can't load it). Tested on Linux; macOS should work but is untested.
+Made for Herdr 0.1.19 and its new sidebar (older versions can't load it); works unchanged on 0.1.20. Tested on Linux; macOS should work but is untested.
 
 Find it in the [Herdr gallery](https://herdr.dev/gallery/) and copy its prompt, or tell your agent in Herdr:
 
