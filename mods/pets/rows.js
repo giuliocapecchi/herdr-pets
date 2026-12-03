@@ -15,7 +15,7 @@ import { SpriteCache } from "./sprite-cache.js";
 import { openCard, openCollection, openPetsMenu, openSwap, openServerSettings } from "./overlays.js";
 import { readSettings, makeClient, syncCollection, SERVER_KEY, WHERE_KEY, BACKUP_PATH } from "./server.js";
 import { QUEUE_KEY, nextQueue, makePuller } from "./queue.js";
-import { CAST_KEY, starsOf } from "./parts.js";
+import { CAST_KEY, HATCH_MAX_MS, PLACED_KEY, starsOf } from "./parts.js";
 
 // A wide row is this tall for its 32px pet (upstream's is 30px, for a 15px icon).
 export const PET_ROW_H = 40;
@@ -170,9 +170,13 @@ export class PetRows {
   hatch(list) {
     const now = Date.now();
     // A hatch whose agent left, or that is long over, is forgotten.
-    for (const [address, start] of this.hatching) if (!this.listed.has(address) || now - start > 10000) this.hatching.delete(address);
+    for (const [address, start] of this.hatching) if (!this.listed.has(address) || now - start > HATCH_MAX_MS) this.hatching.delete(address);
+    // An egg given a pet from the collection skips the hatch; a mark outlives every copy's render, then goes.
+    const placed = shared(PLACED_KEY) ?? {};
+    const fresh = Object.fromEntries(Object.entries(placed).filter(([, at]) => now - at < HATCH_MAX_MS));
+    if (Object.keys(fresh).length !== Object.keys(placed).length) setShared(PLACED_KEY, fresh);
     for (const a of list) {
-      if (!this.eggs.has(a.address) || !this.cast[a.address] || this.hatching.has(a.address)) continue;
+      if (!this.eggs.has(a.address) || !this.cast[a.address] || this.hatching.has(a.address) || fresh[a.address]) continue;
       this.hatching.set(a.address, now);
       for (const ms of HATCH_STEPS) this.cx.timer.after(ms, (cx) => cx.notify());
     }
@@ -262,14 +266,18 @@ export class PetRows {
   // a click opens its card, a right-click swaps it. An egg says when it hatches.
   rowPet(t, a, fallback) {
     const p = this.cast[a.address];
+    const line = !p && this.queued(a.address) ? this.serverLine() : null;
+    const sprite = this.pet(a.address, a.status, ROW_SPRITE, fallback ?? div().size(16));
     return div().id(`pet-${a.address}`).flex_none().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover))
       .when(Boolean(p), (el) => el.on_mouse_down("right", this.swapTarget(a.address))
         .tooltip(`${p.name} · ${rarity(p.rarity)?.name ?? p.rarity} · Right-click to swap`))
       .when(!p && this.queued(a.address), (el) => el.on_mouse_down("right", this.swapTarget(a.address))
-        .tooltip(`${this.serverLine()?.text ?? "Waiting for a pull from the Pets server"} · Right-click to give it a pet from your collection`))
+        .tooltip(`${line?.text ?? "Waiting for a pull from the Pets server"} · Right-click to give it a pet from your collection`))
       .when(!p && !this.queued(a.address), (el) => el.tooltip("An egg: it hatches at your first prompt, when Herdr sees this agent go from waiting to working"))
       .on_click((_e, cx) => { cx.stop_propagation(); if (p) openCard(a.address); })
-      .child(this.badged(t, this.pet(a.address, a.status, ROW_SPRITE, fallback ?? div().size(16)), a, ROW_SPRITE));
+      // A queued egg is ringed in red while the server can't give it a pet (the tooltip says why);
+      // the ring is on the egg itself, under the agent-type badge.
+      .child(this.badged(t, line?.error ? div().rounded(6).border(2).border_color(t.blocked).child(sprite) : sprite, a, ROW_SPRITE));
   }
 
   // A sub-agent with a pane (listed) shows its pet, whose click opens its card; one without a pane,
@@ -331,11 +339,12 @@ export class PetRows {
   }
 
   // Upstream says nothing when agents exist but none shows: say they're on folded machines. In
-  // server mode, also what the server says: an error stays here, in red, until it's resolved.
+  // server mode, also how many eggs wait for a pull. A server error isn't written here: the queued
+  // eggs are ringed in red and say why on hover, and a notification goes out once per change.
   hiddenNote(el, t, narrow) {
     const line = narrow ? null : this.serverLine();
-    if (line) el = el.child(div().id("pets-server-line").px(16).pb(4).text_size(12).line_height("18px")
-      .text_color(line.error ? t.blocked : t.dim).child(line.text));
+    if (line && !line.error) el = el.child(div().id("pets-server-line").px(16).pb(4).text_size(12).line_height("18px")
+      .text_color(t.dim).child(line.text));
     if (narrow || !allHidden(agents(), this.filter())) return el;
     return el.child(div().px(16).text_size(12).line_height("18px").text_color(t.dim)
       .child("Agents are hidden on collapsed machines. Expand a machine to see them."));

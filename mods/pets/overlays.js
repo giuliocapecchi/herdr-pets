@@ -14,7 +14,7 @@ import { SpriteCache } from "./sprite-cache.js";
 import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle } from "./options.js";
 import { parseCollection, entryId, swapChoices, restorePet, placePet, COLLECTION_PATH } from "./collection.js";
 import { checkSettings, makeClient, readSettings, SERVER_KEY } from "./server.js";
-import { CAST_KEY, overlayOf } from "./parts.js";
+import { CAST_KEY, PLACED_KEY, overlayOf } from "./parts.js";
 
 const DEX_RELOAD_MS = 10000;
 const SWAP_ROW_H = 45;
@@ -139,7 +139,11 @@ export class PetOverlay {
           .when(!assigned, (el) => el.cursor_pointer().hover((el) => el.bg(t.hover)).on_click(() => {
             const now = shared(CAST_KEY) ?? {};
             const next = egg ? placePet(now, address, pet) : restorePet(now, address, pet);
-            if (next && agents().some((a) => a.address === address)) setShared(CAST_KEY, next);
+            if (next && agents().some((a) => a.address === address)) {
+              // A pet already met isn't born: every list copy shows it without the hatch.
+              if (egg) setShared(PLACED_KEY, { ...(shared(PLACED_KEY) ?? {}), [address]: Date.now() });
+              setShared(CAST_KEY, next);
+            }
             else notify({ title: "Pets", body: "This pet swap is no longer available.", level: "error" });
             closeOverlay(props().overlay);
           }))

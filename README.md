@@ -67,7 +67,7 @@ Every pet you meet is kept. Open the collection from the ✦ menu in the agents 
 
 ## Team server (optional)
 
-A team can run a Pets server that draws the pets instead of your computer, at the same odds and at a pace it sets. **Pets: connect to a server** in the command palette asks for its address (https, or http only for a server on this computer) and your personal token; only the token is sent, never agent, space or terminal names. Eggs then wait in a queue until the server gives a pull (right-click one to give it a pet from your collection instead), `collection.json` becomes a copy of the server's collection (the old file is kept once as `collection.before-server.json`), and an unreachable server or a refused token shows in red under the agents heading. **Pets: disconnect from the server** goes back to rolling locally. Without a server nothing changes.
+A team can run a Pets server that draws the pets instead of your computer, at the same odds and at a pace it sets. **Pets: connect to a server** in the command palette asks for its address (https, or http only for a server on this computer) and your personal token; only the token is sent, never agent, space or terminal names. Eggs then wait in a queue until the server gives a pull (right-click one to give it a pet from your collection instead), `collection.json` becomes a copy of the server's collection (the old file is kept once as `collection.before-server.json`), and while the server is unreachable or refuses the token, queued eggs are ringed in red and say why on hover, with one notification per change. **Pets: disconnect from the server** goes back to rolling locally. Without a server nothing changes.
 
 ## All 18 species
 
