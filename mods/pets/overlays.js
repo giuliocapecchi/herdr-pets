@@ -122,7 +122,8 @@ export class PetOverlay {
   swapMenu(t, address) {
     const cast = shared(CAST_KEY) ?? {};
     const egg = !validPet(cast[address]);
-    const choices = this.col && !this.colError ? swapChoices(this.col, cast) : [];
+    const listed = agents().map((a) => a.address);
+    const choices = this.col && !this.colError ? swapChoices(this.col, cast, listed) : [];
     const menu = v_flex().w_full().p(5).bg(t.popover)
       .child(div().px(8).pt(4).pb(6).flex_none().text_size(12).font_semibold().text_color(t.foreground).child(egg ? "Give this egg a pet" : "Swap pet"));
     const message = this.colError ? "Can't read the pet collection."
@@ -138,8 +139,9 @@ export class PetOverlay {
         return h_flex().id(`swap-${pet.id}`).h(SWAP_ROW_H).flex_none().px(8).gap(8).items_center().rounded(7)
           .when(!assigned, (el) => el.cursor_pointer().hover((el) => el.bg(t.hover)).on_click(() => {
             const now = shared(CAST_KEY) ?? {};
-            const next = egg ? placePet(now, address, pet) : restorePet(now, address, pet);
-            if (next && agents().some((a) => a.address === address)) {
+            const live = agents().map((a) => a.address);
+            const next = egg ? placePet(now, address, pet, live) : restorePet(now, address, pet, live);
+            if (next && live.includes(address)) {
               // A pet already met isn't born: every list copy shows it without the hatch.
               if (egg) setShared(PLACED_KEY, { ...(shared(PLACED_KEY) ?? {}), [address]: Date.now() });
               setShared(CAST_KEY, next);

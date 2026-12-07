@@ -255,3 +255,19 @@ test("placePet puts a collection pet on a queued egg; not on an agent that has a
   assert.equal(placePet({ t1: out }, "t1", mine), null);
   assert.equal(placePet({ t1: out }, "t2", out), null);
 });
+
+test("a pet whose agent has quit (its terminal still open) is free in the swap menu and moves when taken", () => {
+  const { col } = addPets({ v: 1, pets: [] }, [item("t1", { name: "Pepper", rarity: "legendary" }), item("t2", { name: "Mochi" })], NOW);
+  const [pepper, mochi] = col.pets;
+  // t1's agent quit but its shell is still open: its pet stays in the cast, the agent isn't listed.
+  const cast = { t1: { ...pepper }, t2: { ...mochi } };
+  const listed = ["t2", "t3"];
+  assert.deepEqual(swapChoices(col, cast, listed).map(({ pet, assigned }) => [pet.name, assigned]), [["Pepper", false]]);
+  const swapped = restorePet(cast, "t2", pepper, listed);
+  assert.equal(swapped.t2.name, "Pepper");
+  assert.equal(swapped.t1, undefined);
+  const placed = placePet({ t1: { ...pepper } }, "t3", pepper, listed);
+  assert.deepEqual(Object.keys(placed), ["t3"]);
+  // A listed agent still holds its pet.
+  assert.equal(restorePet(cast, "t1", mochi, ["t1", "t2"]), null);
+});
