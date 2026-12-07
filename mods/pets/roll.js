@@ -57,11 +57,26 @@ export const peakOf = (stats) => stats.indexOf(Math.max(...stats));
 export function dropPredicate(terminals, machines) {
   if (!terminals.length) return null;
   const live = new Set(terminals.filter((t) => t.state === "live").map((t) => t.address));
+  const answered = machineAnswered(machines);
+  return (address) => !live.has(address) && answered(address);
+}
+
+// Whether the machine of an address has answered (its layout is ready; this computer is name null).
+// If this computer isn't listed at all, its terminals are what we have.
+function machineAnswered(machines) {
   const ready = new Set(machines.filter((m) => m.layout === "ready").map((m) => m.name ?? ""));
-  // This computer is listed as name null; if it isn't listed at all, its terminals are what we have.
   if (!machines.some((m) => m.name === null)) ready.add("");
   const machineOf = (address) => (address.includes("/") ? address.split("/")[0] : "");
-  return (address) => !live.has(address) && ready.has(machineOf(address));
+  return (address) => ready.has(machineOf(address));
+}
+
+// Whether the pet at an address is out: its agent is listed, or its machine hasn't answered yet
+// (a loading or unreachable remote lists no agents, though they may be running). A pet in a shell
+// whose agent quit is not out: the swap menu may take it.
+export function heldBy(agents, machines) {
+  const listed = new Set(agents);
+  const answered = machineAnswered(machines);
+  return (address) => listed.has(address) || !answered(address);
 }
 
 // An agent has had a prompt once Herdr sees it working or done. Not needs-you: a fresh agent can

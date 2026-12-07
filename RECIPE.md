@@ -85,10 +85,12 @@ like Claude Code's old `/buddy`. Click a pet for its card.
   card; sub-agents without one, or parked since, keep the program icon.
 - Right-click a pet in the list, rail or sub-agent row to open **Swap pet**. The menu shows the best
   pet encountered per species, highest rarity first, then shiny, stat total and most recent encounter.
-  Pets in use appear dimmed with **Already assigned**. A selected pet keeps its original collection
+  Pets in use (held by a listed agent, or on a machine that hasn't answered yet) appear dimmed
+  with **Already assigned**. A selected pet keeps its original collection
   entry when it moves to the new agent.
 - Pets are kept by terminal address: a shell left open after its agent exits keeps the pet for the
-  next agent started in it.
+  next agent started in it, unless the pet is taken in the swap menu meanwhile: it moves to the
+  agent that took it, and the next agent in that shell starts from an egg.
 
 ### Optional machine visibility
 
