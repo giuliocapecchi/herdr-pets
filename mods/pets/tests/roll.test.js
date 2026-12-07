@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rollPet, validPet, reconcile, dropPredicate, peakOf, SHINY_ODDS, worked, hatchedBy, rested } from "../roll.js";
+import { rollPet, validPet, reconcile, dropPredicate, heldBy, peakOf, SHINY_ODDS, worked, hatchedBy, rested } from "../roll.js";
 import { SPECIES, RARITIES } from "../sprites.js";
 
 // Seeded PRNG so the statistical tests are stable.
@@ -199,4 +199,11 @@ test("in server mode (no rnd) nothing is rolled: an agent ready to hatch waits a
 
 test("in local mode nobody waits", () => {
   assert.deepEqual(reconcile({}, ["t1"], null, mulberry32(10)).waiting, []);
+});
+
+test("heldBy: a pet is held by a listed agent, or on a machine that hasn't answered yet", () => {
+  const held = heldBy(["t1", "a/t1"], [{ name: null, layout: "ready" }, { name: "a", layout: "ready" }, { name: "b", layout: "loading" }]);
+  for (const x of ["t1", "a/t1", "b/t1", "c/t1"]) assert.equal(held(x), true, x);
+  for (const x of ["t2", "a/t2"]) assert.equal(held(x), false, x);
+  assert.equal(heldBy([], [{ name: null, layout: "loading" }])("t2"), true);
 });

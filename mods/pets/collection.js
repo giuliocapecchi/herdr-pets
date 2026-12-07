@@ -46,14 +46,13 @@ export function addPets(col, items, now) {
   return { col: fresh.length ? { v: 1, pets: [...col.pets, ...fresh] } : { v: 1, pets: col.pets }, added: fresh.length };
 }
 
-// listed: the addresses of the listed agents. A pet counts as out only with a listed agent: one
-// whose agent has quit stays in the cast while its terminal is open (so a restart there finds it),
-// but it's free to take. Without listed, every pet in the cast is out.
-function assignedIds(cast, listed) {
-  const live = listed ? new Set(listed) : null;
+// The ids of the pets that are out. held(address) says whether the pet there is (roll.js heldBy):
+// one in a shell whose agent quit stays in the cast, so a restart there finds it, but it's free
+// to take. Without held, every pet in the cast is out.
+export function assignedIds(cast, held = () => true) {
   const ids = new Set();
   for (const [address, pet] of Object.entries(cast)) {
-    if (validPet(pet) && (!live || live.has(address))) ids.add(entryId(address, pet));
+    if (validPet(pet) && held(address)) ids.add(entryId(address, pet));
   }
   return ids;
 }
@@ -65,8 +64,8 @@ function moveTo(cast, address, pet) {
   return { ...next, [address]: pet };
 }
 
-export function swapChoices(col, cast, listed) {
-  const assigned = assignedIds(cast, listed);
+export function swapChoices(col, cast, held) {
+  const assigned = assignedIds(cast, held);
   const best = new Map();
   const strongestFirst = (a, b) => better(b, a) || Date.parse(b.metAt) - Date.parse(a.metAt);
   for (const pet of col.pets) {
@@ -76,15 +75,15 @@ export function swapChoices(col, cast, listed) {
   return [...best.values()].sort(strongestFirst).map((pet) => ({ pet, assigned: assigned.has(pet.id) }));
 }
 
-export function restorePet(cast, address, pet, listed) {
-  if (!validPet(cast[address]) || assignedIds(cast, listed).has(pet.id)) return null;
+export function restorePet(cast, address, pet, held) {
+  if (!validPet(cast[address]) || assignedIds(cast, held).has(pet.id)) return null;
   return moveTo(cast, address, pet);
 }
 
 // Server mode: a queued egg takes a pet from the collection instead of waiting for a pull (the
 // pull stays). Null when the agent already has a pet or that pet is out with another agent.
-export function placePet(cast, address, pet, listed) {
-  if (validPet(cast[address]) || assignedIds(cast, listed).has(pet.id)) return null;
+export function placePet(cast, address, pet, held) {
+  if (validPet(cast[address]) || assignedIds(cast, held).has(pet.id)) return null;
   return moveTo(cast, address, pet);
 }
 

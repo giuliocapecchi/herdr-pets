@@ -3,8 +3,8 @@
 // (parts.js), which main.js hands here.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { agents, shared, setShared, openOverlay, closeOverlay, props, window, notify, appHome, readTextFile } from "herdr";
-import { validPet } from "./roll.js";
+import { agents, machines, shared, setShared, openOverlay, closeOverlay, props, window, notify, appHome, readTextFile } from "herdr";
+import { validPet, heldBy } from "./roll.js";
 import { SPECIES, rarity } from "./sprites.js";
 import { petCard, POPUP_W, POPUP_H } from "./card.js";
 import { animates } from "./holo.js";
@@ -12,7 +12,7 @@ import { collectionPage } from "./collection-view.js";
 import { poseOf } from "./sprite-view.js";
 import { SpriteCache } from "./sprite-cache.js";
 import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle } from "./options.js";
-import { parseCollection, entryId, swapChoices, restorePet, placePet, COLLECTION_PATH } from "./collection.js";
+import { parseCollection, assignedIds, swapChoices, restorePet, placePet, COLLECTION_PATH } from "./collection.js";
 import { checkSettings, makeClient, readSettings, SERVER_KEY } from "./server.js";
 import { CAST_KEY, PLACED_KEY, overlayOf } from "./parts.js";
 
@@ -89,7 +89,7 @@ export class PetOverlay {
 
   collection() {
     const cast = shared(CAST_KEY) ?? {};
-    const live = new Set(agents().filter((a) => validPet(cast[a.address])).map((a) => entryId(a.address, cast[a.address])));
+    const live = assignedIds(cast, heldBy(agents().map((a) => a.address), machines()));
     return collectionPage({ col: this.col, error: this.colError, state: this.dex, live,
       sprite: (p, pose, size) => this.sprites.sprite(p, pose, size),
       pick: (species, id) => { this.dex = { species, id }; }, close: () => closeOverlay(props().overlay),
@@ -122,8 +122,7 @@ export class PetOverlay {
   swapMenu(t, address) {
     const cast = shared(CAST_KEY) ?? {};
     const egg = !validPet(cast[address]);
-    const listed = agents().map((a) => a.address);
-    const choices = this.col && !this.colError ? swapChoices(this.col, cast, listed) : [];
+    const choices = this.col && !this.colError ? swapChoices(this.col, cast, heldBy(agents().map((a) => a.address), machines())) : [];
     const menu = v_flex().w_full().p(5).bg(t.popover)
       .child(div().px(8).pt(4).pb(6).flex_none().text_size(12).font_semibold().text_color(t.foreground).child(egg ? "Give this egg a pet" : "Swap pet"));
     const message = this.colError ? "Can't read the pet collection."
@@ -140,7 +139,8 @@ export class PetOverlay {
           .when(!assigned, (el) => el.cursor_pointer().hover((el) => el.bg(t.hover)).on_click(() => {
             const now = shared(CAST_KEY) ?? {};
             const live = agents().map((a) => a.address);
-            const next = egg ? placePet(now, address, pet, live) : restorePet(now, address, pet, live);
+            const held = heldBy(live, machines());
+            const next = egg ? placePet(now, address, pet, held) : restorePet(now, address, pet, held);
             if (next && live.includes(address)) {
               // A pet already met isn't born: every list copy shows it without the hatch.
               if (egg) setShared(PLACED_KEY, { ...(shared(PLACED_KEY) ?? {}), [address]: Date.now() });

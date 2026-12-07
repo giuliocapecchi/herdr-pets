@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCollection, addPets, swapChoices, restorePet, placePet, entryId, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
+import { parseCollection, addPets, assignedIds, swapChoices, restorePet, placePet, entryId, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
 import { reconcile } from "../roll.js";
 
 const pet = (over = {}) => ({ species: "cat", rarity: "common", eyes: "dot", hat: null, shiny: false, name: "Pepper", stats: [10, 20, 30, 40, 50], ...over });
@@ -261,13 +261,14 @@ test("a pet whose agent has quit (its terminal still open) is free in the swap m
   const [pepper, mochi] = col.pets;
   // t1's agent quit but its shell is still open: its pet stays in the cast, the agent isn't listed.
   const cast = { t1: { ...pepper }, t2: { ...mochi } };
-  const listed = ["t2", "t3"];
-  assert.deepEqual(swapChoices(col, cast, listed).map(({ pet, assigned }) => [pet.name, assigned]), [["Pepper", false]]);
-  const swapped = restorePet(cast, "t2", pepper, listed);
+  const held = (address) => ["t2", "t3"].includes(address);
+  assert.deepEqual(swapChoices(col, cast, held).map(({ pet, assigned }) => [pet.name, assigned]), [["Pepper", false]]);
+  const swapped = restorePet(cast, "t2", pepper, held);
   assert.equal(swapped.t2.name, "Pepper");
   assert.equal(swapped.t1, undefined);
-  const placed = placePet({ t1: { ...pepper } }, "t3", pepper, listed);
+  const placed = placePet({ t1: { ...pepper } }, "t3", pepper, held);
   assert.deepEqual(Object.keys(placed), ["t3"]);
   // A listed agent still holds its pet.
-  assert.equal(restorePet(cast, "t1", mochi, ["t1", "t2"]), null);
+  assert.equal(restorePet(cast, "t1", mochi, () => true), null);
+  assert.deepEqual([...assignedIds(cast, held)], [mochi.id]);
 });
