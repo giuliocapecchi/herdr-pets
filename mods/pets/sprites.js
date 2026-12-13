@@ -3,11 +3,13 @@
 
 // ["e",cx,cy,rx,ry,key] ellipse · ["r",x,y,w,h,key] rect · ["p",[[x,y]...],key] polygon · key null erases.
 // hatX: the column a hat sits on. eyes: centres of the 3×3 eye cells.
+// shiny: a palette of its own for a species the shiny hue rotation would barely change (pale ones), every key of pal.
 export const SPECIES = [
   { id: "duck", name: "Duck", hatX: 14, eyes: [[15, 9]], pal: { b: "#f6cf45", l: "#fbe58c", a: "#f08a24", d: "#d9a514" },
     shapes: [["e",10,17,7,5,"b"],["e",14.5,10,4.5,4.5,"b"],["r",18,10,3,2,"a"],["e",9,17,3.5,2.5,"d"],["r",8,22,3,1,"a"],["r",13,22,3,1,"a"]],
     quip: "Quack. Have you tried explaining it to me?" },
   { id: "goose", name: "Goose", hatX: 16, eyes: [[17, 7]], pal: { b: "#f4f1ea", l: "#d9d3c4", a: "#f08a24" },
+    shiny: { pal: { b: "#4b5170", l: "#363b55", a: "#ff4d6d" }, eyeColor: "#ffffff" },
     shapes: [["e",10,18,7,4.5,"b"],["e",8,17.5,4,2.5,"l"],["r",14,8,3,9,"b"],["e",16,8,3.5,3,"b"],["r",19,8,3,2,"a"]],
     quip: "Honk! Who touched my branch?" },
   { id: "blob", name: "Blob", hatX: 12, eyes: [[9, 14],[14, 14]], pal: { b: "#7bd389", l: "#c4f3cb" },
@@ -35,6 +37,7 @@ export const SPECIES = [
     shapes: [["e",12,20,9,2,"b"],["e",18,16,2.5,4,"b"],["r",16,8,1,5,"b"],["r",19,8,1,5,"b"],["e",10,14,6,6,"a"],["r",8,11,5,1,"d"],["r",12,11,1,5,"d"],["r",8,15,5,1,"d"],["r",8,12,1,3,"d"],["r",10,13,1,1,"d"]],
     quip: "Coming, coming. Still checking out." },
   { id: "ghost", name: "Ghost", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#ecebf7", p: "#f5b0c8" },
+    shiny: { pal: { b: "#b8a6ff", p: "#ff8fd0" } },
     shapes: [["e",12,12,7,6.5,"b"],["r",5,12,14,9,"b"],["e",8,20.8,1.2,1.3,null],["e",12,20.8,1.2,1.3,null],["e",16,20.8,1.2,1.3,null],["r",6,15,2,1,"p"],["r",16,15,2,1,"p"],["e",12,16,1,1.2,"k"]],
     quip: "Boo! Oh no, just a segfault." },
   { id: "axolotl", name: "Axolotl", hatX: 12, eyes: [[9, 11],[14, 11]], pal: { b: "#f7a9c4", l: "#fcd5e3", d: "#e0628f" },
@@ -46,10 +49,12 @@ export const SPECIES = [
   { id: "cactus", name: "Cactus", hatX: 12, eyes: [[10, 11],[13, 11]], pal: { b: "#57a86a", a: "#c8693f", t: "#a5512d", p: "#ff7aa8", d: "#3d7d4c" },
     shapes: [["r",9,8,6,12,"b"],["e",12,8,3,2,"b"],["r",4,9,3,5,"b"],["r",6,12,3,2,"b"],["r",17,7,3,5,"b"],["r",15,10,3,2,"b"],["r",9,15,1,4,"d"],["r",14,15,1,4,"d"],["e",12,6,1.5,1,"p"],["r",7,19,10,4,"a"],["r",6,19,12,1,"t"],["r",11,13,2,1,"k"]],
     quip: "Hug me. Actually, better not." },
-  { id: "robot", name: "Robot", hatX: 8, eyes: [[9, 10],[14, 10]], eyeColor: "#59e3ff", pal: { b: "#a9b4c2", d: "#6c7889", v: "#23324a", c: "#59e3ff", r: "#ff5a5a" },
-    shapes: [["r",11,3,2,3,"d"],["r",11,2,2,1,"r"],["r",6,6,12,8,"b"],["r",7,8,10,4,"v"],["r",5,8,1,3,"d"],["r",18,8,1,3,"d"],["r",10,14,4,1,"d"],["r",7,15,10,6,"b"],["r",10,16,4,3,"d"],["r",11,17,1,1,"c"],["r",12,17,1,1,"r"],["r",4,15,2,5,"d"],["r",18,15,2,5,"d"],["r",8,21,3,2,"d"],["r",13,21,3,2,"d"]],
+  { id: "robot", name: "Robot", hatX: 8, eyes: [[9, 10],[14, 10]], eyeColor: "#59e3ff", pal: { b: "#a9b4c2", d: "#6c7889", v: "#23324a", c: "#59e3ff", r: "#ff5a5a", n: "#ff5a5a" },
+    shiny: { pal: { b: "#e5484d", d: "#a3262b", v: "#2a1020", c: "#59e3ff", r: "#ff5a5a", n: "#59e3ff" }, eyeColor: "#ffd36b" },
+    shapes: [["r",11,3,2,3,"d"],["r",11,2,2,1,"n"],["r",6,6,12,8,"b"],["r",7,8,10,4,"v"],["r",5,8,1,3,"d"],["r",18,8,1,3,"d"],["r",10,14,4,1,"d"],["r",7,15,10,6,"b"],["r",10,16,4,3,"d"],["r",11,17,1,1,"c"],["r",12,17,1,1,"r"],["r",4,15,2,5,"d"],["r",18,15,2,5,"d"],["r",8,21,3,2,"d"],["r",13,21,3,2,"d"]],
     quip: "BEEP. Ran the tests. There were zero. All green." },
   { id: "rabbit", name: "Rabbit", hatX: 12, eyes: [[9, 12],[14, 12]], pal: { b: "#f2ede4", p: "#f5a9b8", d: "#d8d0c2" },
+    shiny: { pal: { b: "#c6ec7c", p: "#ff9ec7", d: "#9cc452" } },
     shapes: [["e",9.5,5.5,1.8,4.5,"b"],["e",14.5,5.5,1.8,4.5,"b"],["e",9.5,5.5,.7,3,"p"],["e",14.5,5.5,.7,3,"p"],["e",12,19,6,3.5,"b"],["e",12,13,6,5,"b"],["r",11,15,2,1,"p"]],
     quip: "I've already dug three tunnels through your monorepo." },
   { id: "mushroom", name: "Mushroom", hatX: 12, eyes: [[10, 15],[13, 15]], pal: { b: "#d9473f", l: "#ffffff", s: "#f1e2c4", d: "#c9b48f" },
@@ -194,7 +199,9 @@ export function compose(pet, pose, frame) {
   const rar = RAR[pet.rarity] ?? RAR.common;
   const { g, top } = raster(sp);
   const pal = { k: INK, w: "#ffffff", ...sp.pal };
-  if (pet.shiny) for (const k in pal) if (k !== "k" && k !== "w") pal[k] = hueShift(pal[k], 150);
+  if (pet.shiny && sp.shiny) Object.assign(pal, sp.shiny.pal);
+  else if (pet.shiny) for (const k in pal) if (k !== "k" && k !== "w") pal[k] = hueShift(pal[k], 150);
+  const eyeColor = (pet.shiny && sp.shiny?.eyeColor) || sp.eyeColor;
   const out = Array.from({ length: 24 }, () => Array(24).fill(null));
   const inside = (x, y) => y >= 0 && y < 24 && x >= 0 && x < 24;
   const filled = (x, y) => inside(x, y) && g[y][x] !== null;
@@ -214,7 +221,8 @@ export function compose(pet, pose, frame) {
   }
 
   const pattern = pose === "idle" ? SLEEP : pose === "done" ? HAPPY : (EYES[pet.eyes] ?? EYES.dot).pattern;
-  const eyeCol = { k: sp.eyeColor ?? INK, w: "#ffffff", y: "#ffcf33" };
+  // White eyes (the shiny goose's) draw their highlight in ink, or ring, swirl and round would be a white blob.
+  const eyeCol = { k: eyeColor ?? INK, w: eyeColor === "#ffffff" ? INK : "#ffffff", y: "#ffcf33" };
   for (const [ex, ey] of sp.eyes) pattern.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") set(ex - 1 + i, ey - 1 + j, eyeCol[ch]); }));
 
   if (pet.hat && HATS[pet.hat]) {

@@ -87,6 +87,46 @@ test("shiny recolors the body but not the hat", () => {
   assert.ok(shiny.has(HATS.crown && "#ffcf33"));
 });
 
+// The hue rotation barely changes pale species, so goose, ghost, robot and rabbit carry a shiny palette of their own.
+test("goose, ghost, robot and rabbit have a shiny palette; the rest rotate their hue", () => {
+  assert.deepEqual(SPECIES.filter((s) => s.shiny).map((s) => s.id), ["goose", "ghost", "robot", "rabbit"]);
+});
+
+test("a shiny palette names every colour of the species", () => {
+  for (const s of SPECIES.filter((s) => s.shiny)) assert.deepEqual(Object.keys(s.shiny.pal).sort(), Object.keys(s.pal).sort(), s.id);
+});
+
+test("a species with a shiny palette is drawn in it", () => {
+  for (const s of SPECIES.filter((s) => s.shiny)) {
+    const shiny = colors(compose(pet({ species: s.id, shiny: true }), "idle", 0).grid);
+    assert.ok(shiny.has(s.shiny.pal.b) && !shiny.has(s.pal.b), s.id);
+  }
+  const goose = colors(compose(pet({ species: "goose", shiny: true }), "idle", 0).grid);
+  assert.ok(goose.has("#363b55") && goose.has("#ff4d6d"));
+});
+
+test("shiny goose gets light eyes on its dark body", () => {
+  const grid = compose(pet({ species: "goose", shiny: true }), "work", 0).grid;
+  assert.equal(grid[7][17], "#ffffff");
+});
+
+test("white eyes keep their highlight, drawn in ink", () => {
+  for (const eyes of ["ring", "swirl", "round"]) {
+    const grid = compose(pet({ species: "goose", shiny: true, eyes }), "work", 0).grid;
+    const cells = new Set([6, 7, 8].flatMap((y) => [16, 17, 18].map((x) => grid[y][x])));
+    assert.ok(cells.has("#ffffff") && cells.has(INK), eyes);
+  }
+});
+
+test("robot: the antenna light is red, cyan when shiny; the chest lights keep their colours", () => {
+  const plain = compose(pet({ species: "robot" }), "idle", 0).grid;
+  const shiny = compose(pet({ species: "robot", shiny: true }), "idle", 0).grid;
+  assert.deepEqual([plain[2][11], plain[2][12]], ["#ff5a5a", "#ff5a5a"]);
+  assert.deepEqual([shiny[2][11], shiny[2][12]], ["#59e3ff", "#59e3ff"]);
+  for (const g of [plain, shiny]) assert.deepEqual([g[17][11], g[17][12]], ["#59e3ff", "#ff5a5a"]);
+  assert.equal(shiny[10][9], "#ffd36b");
+});
+
 test("every colour is #rrggbb or #rrggbbaa (what GPUI takes)", () => {
   for (const s of SPECIES) for (const rarity of ["common", "epic", "legendary"]) for (const shiny of [false, true]) for (const pose of POSES) for (const f of [0, 1])
     for (const c of colors(compose(pet({ species: s.id, rarity, shiny, hat: "crown", eyes: "star" }), pose, f).grid)) assert.match(c, /^#[0-9a-f]{6}([0-9a-f]{2})?$/, c);
