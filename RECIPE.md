@@ -60,7 +60,9 @@ like Claude Code's old `/buddy`. Click a pet for its card.
 - **Sprites**: 24×24 pixel art drawn from shapes per species (duck, goose, blob, cat, dragon, octopus,
   owl, penguin, turtle, snail, ghost, axolotl, capybara, cactus, robot, rabbit, mushroom, chonk), with an
   automatic outline and shading. Rare and up tint the outline (`#1a4aa8`, `#5a2196`, `#7a4f00`); Epic and
-  Legendary add a translucent aura; Legendary adds sparkles; shiny rotates the species' colours by 150°.
+  Legendary add a translucent aura; Legendary adds sparkles; shiny rotates the species' colours by 150°,
+  except goose, ghost, robot and rabbit, which the rotation would barely change: they carry a shiny
+  palette of their own (black swan, violet, fire red with the robot's antenna light cyan, lime).
   Six eye styles and seven hats (never on Common).
 
 ## How it behaves
