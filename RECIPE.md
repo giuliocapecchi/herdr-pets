@@ -109,6 +109,23 @@ not shown or the value is invalid. The setting affects sidebar rows only, includ
 rows and helpers; it does not stop agents or change their pets or collection. When it hides every
 agent, the list says they are on collapsed machines. Omit it to keep the default.
 
+### Optional space visibility
+
+A layout can also narrow the list to some spaces, for example the spaces of a project another mod
+filters on. Set `spaceVisibility` next to `part` (these names are examples):
+
+```json
+{"part": "agents", "spaceVisibility": {"mod": "my-spaces", "part": "spaces", "key": "my-spaces.shownSpaces"}}
+```
+
+The named mod publishes an array of space ids to the shared key (remote ones are `machine/id`, as
+Herdr gives them); only agents in those spaces get a row. A filter must not hide someone waiting for
+you: the focused agent, and every agent that is blocked or has a blocked or failed helper, always
+shows. Pets ignores the setting if the source block is not shown (with `part`, a block of that mod
+whose `props.part` is that, so a list its source no longer draws cannot linger) or the value is not an array of
+strings (`null` shows every space). Helpers are not filtered by space; they stay under their agent.
+When it hides every agent, the list says so. Omit it to keep the default.
+
 ## Built from
 
 - Layout `pets`: Herdr's `main` (0.1.19: `sheet-side`, `sheet-tabs`, `sheet-pane`, and its `options`)
@@ -120,12 +137,13 @@ agent, the list says they are on collapsed machines. Omit it to keep the default
   files:
   - `main.js`: import `overlays.js`; in `init`, a copy opened as a pets overlay (`petCard`, `petSwap`,
     `collection`, `petsMenu`) becomes a `PetOverlay`; in `render`, it draws it; the heading's sort button
-    gets ✦ before it (`beside`); the empty list says when `rowVisibility` hides every agent (`hiddenNote`).
+    gets ✦ before it (`beside`); the empty list says when `rowVisibility` or `spaceVisibility` hides every agent (`hiddenNote`); the
+    heading counts only the agents those props leave (`shownAgents`).
   - `agents.js`: import `rows.js`; `AgentList` makes a `PetRows`; in `row`, the pet replaces the icon
     (`rowPet`), the row is `PET_ROW_H` (40) tall, the title is wrapped by `title` (agent type, stars), and
     `typeRight` adds the "right" logo, the machine label truncates instead of squeezing the title;
     in `subRow`, `subPet`; in `rows`, `see` gives every agent its pet
-    before any filtering, `visible` applies `rowVisibility` to helpers and rows, and the rail cell shows
+    before any filtering, `visible` applies `rowVisibility` to helpers and `shownAgents` both props to rows, and the rail cell shows
     `railPet`.
   Overlays upstream opens as `mod: "sheet-side"` (machines, space menus) or `mod: "agents"` (sort) stay
   the shipped mods'.

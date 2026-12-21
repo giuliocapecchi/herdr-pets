@@ -2,12 +2,12 @@
 // One PetRows per list copy (AgentList), so its pets, eggs and hatchings live as long as the list.
 import { div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, appHome, checking, layout, machines, nextCommand, notify, props, readTextFile, setShared, shared, writeTextFile } from "herdr";
+import { agents, appHome, checking, layout, terminals, machines, nextCommand, notify, props, readTextFile, setShared, shared, writeTextFile } from "herdr";
 import { reconcile, dropPredicate, hatchedBy, rested } from "./roll.js";
 import { poseOf } from "./sprite-view.js";
 import { EGG } from "./store.js";
 import { rarity } from "./sprites.js";
-import { rowFilter, allHidden } from "./row-visibility.js";
+import { rowFilter, allHidden, spaceFilter } from "./row-visibility.js";
 import { hatchStage, HATCH_STEPS } from "./hatch.js";
 import { AGENT_TYPE_KEY, agentTypeStyle, styleFromCommand } from "./options.js";
 import { saveNew, makeRecorder, COLLECTION_PATH } from "./collection.js";
@@ -164,6 +164,20 @@ export class PetRows {
   visible(items) {
     const filter = this.filter();
     return filter ? items.filter(filter) : items;
+  }
+
+  // The spaceVisibility prop's filter (row-visibility.js), or null when every space shows.
+  spaces(all) {
+    const source = props()?.spaceVisibility;
+    return source ? spaceFilter(source, layout(), shared, all) : null;
+  }
+
+  // The agents rows: rowVisibility's, then only those in the spaces spaceVisibility lists.
+  // Helpers are not filtered by space: they hang under an agent that shows.
+  shownAgents(list, all) {
+    const inSpaces = this.spaces(all);
+    const mine = this.visible(list);
+    return inSpaces ? mine.filter(inSpaces) : mine;
   }
 
   // An egg that got its pet in this render starts hatching; redraws at each stage's start.
@@ -345,9 +359,12 @@ export class PetRows {
     const line = narrow ? null : this.serverLine();
     if (line && !line.error) el = el.child(div().id("pets-server-line").px(16).pb(4).text_size(12).line_height("18px")
       .text_color(t.dim).child(line.text));
-    if (narrow || !allHidden(agents(), this.filter())) return el;
-    return el.child(div().px(16).text_size(12).line_height("18px").text_color(t.dim)
-      .child("Agents are hidden on collapsed machines. Expand a machine to see them."));
+    if (narrow) return el;
+    const list = agents(), folds = this.filter();
+    const note = (text) => el.child(div().px(16).text_size(12).line_height("18px").text_color(t.dim).child(text));
+    if (allHidden(list, folds)) return note("Agents are hidden on collapsed machines. Expand a machine to see them.");
+    if (list.length && !this.shownAgents(list, terminals()).length) return note("No agents in the spaces shown.");
+    return el;
   }
 }
 

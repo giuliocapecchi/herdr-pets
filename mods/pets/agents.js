@@ -283,7 +283,7 @@ export class AgentList {
       .reduce((top, next) => urgency(next) > urgency(top) ? next : top, null);
     const now = Date.now();
     this.track(list, now);
-    const top = this.pets.visible(list).filter(a => rail || a.pinned || !nested.has(a.address)).map(a => ({ agent: a, state: status(a) })); // pets: rowVisibility
+    const top = this.pets.shownAgents(list, all).filter(a => rail || a.pinned || !nested.has(a.address)).map(a => ({ agent: a, state: status(a) })); // pets: rowVisibility, spaceVisibility
     const byPriority = !groupedBySpace();
     if (byPriority) top.sort((a, b) => urgency(b.state) - urgency(a.state)
       || this.changed[b.agent.address].at - this.changed[a.agent.address].at
