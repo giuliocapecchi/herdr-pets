@@ -64,15 +64,33 @@ function moveTo(cast, address, pet) {
   return { ...next, [address]: pet };
 }
 
+const strongestFirst = (a, b) => better(b, a) || Date.parse(b.metAt) - Date.parse(a.metAt);
+const look = (p) => `${p.rarity}|${p.shiny}|${p.eyes}|${p.hat ?? "none"}`;
+
+// The swap menu: the best pet of each species, and how many looks of it were met.
 export function swapChoices(col, cast, held) {
   const assigned = assignedIds(cast, held);
-  const best = new Map();
-  const strongestFirst = (a, b) => better(b, a) || Date.parse(b.metAt) - Date.parse(a.metAt);
+  const species = new Map();
   for (const pet of col.pets) {
-    const current = best.get(pet.species);
-    if (!current || strongestFirst(pet, current) < 0) best.set(pet.species, pet);
+    const s = species.get(pet.species) ?? { pet, looks: new Set() };
+    if (strongestFirst(pet, s.pet) < 0) s.pet = pet;
+    s.looks.add(look(pet));
+    species.set(pet.species, s);
   }
-  return [...best.values()].sort(strongestFirst).map((pet) => ({ pet, assigned: assigned.has(pet.id) }));
+  return [...species.values()].sort((a, b) => strongestFirst(a.pet, b.pet))
+    .map(({ pet, looks }) => ({ pet, assigned: assigned.has(pet.id), versions: looks.size }));
+}
+
+// Every look met of one species, best first. Pets that look the same share a row: the best one
+// that is free, or the best one when all are out.
+export function swapVersions(col, species, cast, held) {
+  const assigned = assignedIds(cast, held);
+  const byLook = new Map();
+  for (const pet of col.pets.filter((p) => p.species === species).sort(strongestFirst)) {
+    const kept = byLook.get(look(pet));
+    if (!kept || (assigned.has(kept.id) && !assigned.has(pet.id))) byLook.set(look(pet), pet);
+  }
+  return [...byLook.values()].sort(strongestFirst).map((pet) => ({ pet, assigned: assigned.has(pet.id) }));
 }
 
 export function restorePet(cast, address, pet, held) {

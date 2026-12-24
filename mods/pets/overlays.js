@@ -5,14 +5,14 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { agents, machines, shared, setShared, openOverlay, closeOverlay, props, window, notify, appHome, readTextFile } from "herdr";
 import { validPet, heldBy } from "./roll.js";
-import { SPECIES, rarity } from "./sprites.js";
+import { SPECIES, HATS, rarity } from "./sprites.js";
 import { petCard, POPUP_W, POPUP_H } from "./card.js";
 import { animates } from "./holo.js";
 import { collectionPage } from "./collection-view.js";
 import { poseOf } from "./sprite-view.js";
 import { SpriteCache } from "./sprite-cache.js";
 import { AGENT_TYPE_KEY, AGENT_TYPE_STYLES, agentTypeStyle } from "./options.js";
-import { parseCollection, assignedIds, swapChoices, restorePet, placePet, COLLECTION_PATH } from "./collection.js";
+import { parseCollection, assignedIds, swapChoices, swapVersions, restorePet, placePet, COLLECTION_PATH } from "./collection.js";
 import { checkSettings, makeClient, readSettings, SERVER_KEY } from "./server.js";
 import { CAST_KEY, PLACED_KEY, overlayOf } from "./parts.js";
 
@@ -33,7 +33,7 @@ export const openCard = (address) =>
   openOverlay({ mod: "pets", kind: "popup", width: POPUP_W, height: POPUP_H, frame: "none", props: { petCard: address } });
 
 export const openSwap = (address) =>
-  openOverlay({ mod: "pets", kind: "popup", width: 290, height: 296, props: { petSwap: address } });
+  openOverlay({ mod: "pets", kind: "popup", width: 320, height: 296, props: { petSwap: address } });
 
 // "Pets: connect to a server": every shown copy hears the command, only the first opens it.
 export function openServerSettings() {
@@ -119,22 +119,33 @@ export class PetOverlay {
   }
 
   // On a pet: swap it. On an egg queued for the server's pull: give it a pet instead (the pull stays).
+  // A species met in more than one look has a button that lists them all (this.swapSpecies).
   swapMenu(t, address) {
     const cast = shared(CAST_KEY) ?? {};
     const egg = !validPet(cast[address]);
-    const choices = this.col && !this.colError ? swapChoices(this.col, cast, heldBy(agents().map((a) => a.address), machines())) : [];
+    const of = SPECIES.find((s) => s.id === this.swapSpecies);
+    const out = heldBy(agents().map((a) => a.address), machines());
+    const choices = !this.col || this.colError ? [] : of ? swapVersions(this.col, of.id, cast, out) : swapChoices(this.col, cast, out);
+    const title = egg ? "Give this egg a pet" : "Swap pet";
     const menu = v_flex().w_full().p(5).bg(t.popover)
-      .child(div().px(8).pt(4).pb(6).flex_none().text_size(12).font_semibold().text_color(t.foreground).child(egg ? "Give this egg a pet" : "Swap pet"));
+      .child(of
+        ? h_flex().id("swap-back").px(8).pt(4).pb(6).gap(6).flex_none().items_center().rounded(7).cursor_pointer().hover((el) => el.bg(t.hover))
+          .on_click((_e, cx) => { this.swapSpecies = null; cx.notify(); })
+          .child(svg("mods/workspace-chrome/chevron-left.svg").size(12).flex_none().text_color(t.dim))
+          .child(div().text_size(12).font_semibold().text_color(t.foreground).child(`${title} · ${of.name}`))
+        : div().px(8).pt(4).pb(6).flex_none().text_size(12).font_semibold().text_color(t.foreground).child(title));
     const message = this.colError ? "Can't read the pet collection."
       : !this.col ? "Loading the collection…"
       : choices.length === 0 ? "No pets in the collection yet." : null;
     if (message) return menu.child(div().px(8).py(6).text_size(12).text_color(t.dim).child(message));
 
     // A scroll area needs an explicit height inside a content-sized popup.
-    return menu.child(v_flex().id("pet-swap-list").h(Math.min(choices.length * SWAP_ROW_H, SWAP_LIST_MAX_H)).flex_none().overflow_y_scrollbar()
-      .children(choices.map(({ pet, assigned }) => {
+    return menu.child(v_flex().id(`pet-swap-list-${of?.id ?? "all"}`).h(Math.min(choices.length * SWAP_ROW_H, SWAP_LIST_MAX_H)).flex_none().overflow_y_scrollbar()
+      .children(choices.map(({ pet, assigned, versions }) => {
         const tier = rarity(pet.rarity);
         const species = SPECIES.find((s) => s.id === pet.species);
+        // Among the versions of one species, the hat tells more than the species' name.
+        const detail = of ? HATS[pet.hat]?.name ?? "No hat" : species.name;
         return h_flex().id(`swap-${pet.id}`).h(SWAP_ROW_H).flex_none().px(8).gap(8).items_center().rounded(7)
           .when(!assigned, (el) => el.cursor_pointer().hover((el) => el.bg(t.hover)).on_click(() => {
             const now = shared(CAST_KEY) ?? {};
@@ -152,8 +163,12 @@ export class PetOverlay {
           .child(div().size(24).flex_none().when(assigned, (el) => el.opacity(0.45)).child(this.sprites.sprite(pet, "plain", 24) ?? div()))
           .child(v_flex().flex_1().min_w(0)
             .child(div().truncate().text_size(13).text_color(assigned ? t.muted : t.foreground).child(pet.name))
-            .child(div().truncate().text_size(11).text_color(t.dim).child(assigned ? `${species.name} · Already assigned` : species.name)))
-          .child(div().flex_none().text_size(11).text_color(assigned ? t.dim : tier.color).child(`${tier.name}${pet.shiny ? " ✦" : ""}`));
+            .child(div().truncate().text_size(11).text_color(t.dim).child(assigned ? `${detail} · Already assigned` : detail)))
+          .child(div().flex_none().text_size(11).text_color(assigned ? t.dim : tier.color).child(`${tier.name}${pet.shiny ? " ✦" : ""}`))
+          .when(versions > 1, (el) => el.child(h_flex().id(`versions-${pet.species}`).h(26).px(5).gap(2).flex_none().items_center().rounded(6)
+            .text_size(11).text_color(t.dim).cursor_pointer().hover((el) => el.bg(t.selected)).tooltip(`All ${versions} versions of ${species.name}`)
+            .on_click((_e, cx) => { cx.stop_propagation(); this.swapSpecies = pet.species; cx.notify(); })
+            .child(String(versions)).child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim))));
       })));
   }
 

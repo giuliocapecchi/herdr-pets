@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCollection, addPets, assignedIds, swapChoices, restorePet, placePet, entryId, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
+import { parseCollection, addPets, assignedIds, swapChoices, swapVersions, restorePet, placePet, entryId, better, bySpecies, summary, saveNew, makeRecorder, utf8Length, COLLECTION_PATH } from "../collection.js";
 import { reconcile } from "../roll.js";
 
 const pet = (over = {}) => ({ species: "cat", rarity: "common", eyes: "dot", hat: null, shiny: false, name: "Pepper", stats: [10, 20, 30, 40, 50], ...over });
@@ -77,6 +77,22 @@ test("the swap menu keeps the rarest pet per species visible even when assigned"
   assert.deepEqual(swapChoices(col, next).map(({ pet, assigned }) => [pet.name, assigned]), [
     ["Pepper", false], ["Pixel", true], ["Ember", false],
   ]);
+});
+
+test("swapVersions: every look met of a species, best first, one row per look, a free one when there is one", () => {
+  const { col } = addPets({ v: 1, pets: [] }, [
+    item("t1", { name: "Legend", rarity: "legendary" }),
+    item("t2", { name: "Shiny", rarity: "epic", shiny: true }),
+    item("t3", { name: "Strong", stats: [99, 99, 99, 99, 99] }),
+    item("t4", { name: "Weak" }),
+    item("t5", { name: "Hatted", hat: "crown", stats: [50, 50, 50, 50, 50] }),
+    item("t6", { name: "Duck", species: "duck" }),
+  ], NOW);
+  const rows = (cast) => swapVersions(col, "cat", cast).map(({ pet, assigned }) => [pet.name, assigned]);
+  assert.deepEqual(rows({}), [["Legend", false], ["Shiny", false], ["Strong", false], ["Hatted", false]]);
+  const cast = { a: col.pets[0], b: col.pets[2] };
+  assert.deepEqual(rows(cast), [["Legend", true], ["Shiny", false], ["Hatted", false], ["Weak", false]]);
+  assert.deepEqual(swapChoices(col, cast).map(({ pet, versions }) => [pet.name, versions]), [["Legend", 4], ["Duck", 1]]);
 });
 
 test("an identical roll at a reused terminal address has its own encounter", () => {
