@@ -87,6 +87,8 @@ like Claude Code's old `/buddy`. Click a pet for its card.
   card; sub-agents without one, or parked since, keep the program icon.
 - Right-click a pet in the list, rail or sub-agent row to open **Swap pet**. The menu shows the best
   pet encountered per species, highest rarity first, then shiny, stat total and most recent encounter.
+  A species met in more than one look (rarity, shiny, eyes, hat) has a button with their number: it lists
+  them all, best first, one row per look with its hat, and the heading goes back.
   Pets in use (held by a listed agent, or on a machine that hasn't answered yet) appear dimmed
   with **Already assigned**. A selected pet keeps its original collection
   entry when it moves to the new agent.
